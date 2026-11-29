@@ -127,6 +127,7 @@ if /i "%4"=="808"                   (set "CROP=--crop 0,136,0,136")
 if /i "%4"=="812"                   (set "CROP=--crop 0,134,0,134")
 if /i "%4"=="816"                   (set "CROP=--crop 0,132,0,132")
 if /i "%4"=="872"                   (set "CROP=--crop 0,104,0,104")
+if /i "%4"=="920"                   (set "CROP=--crop 0,80,0,80")
 if /i "%4"=="960"                   (set "CROP=--crop 0,60,0,60")
 if /i "%4"=="1012"                  (set "CROP=--crop 0,34,0,34")
 if /i "%4"=="1024"                  (set "CROP=--crop 0,28,0,28")
@@ -936,7 +937,7 @@ exit /b
 set "TOK_ENCODER=def hevc he10 h264 av1"
 set "TOK_AUDIO=copy copy1 copy2 copy12 copy23 ac3 aac aacs eac3"
 set "TOK_QUALITY=def auto hq uhq lq ulq"
-set "TOK_CROP=none auto 43 169 696 752 768 800 804 808 812 816 872 960 1012 1024 1036 1040 720 720p 720f 1080 1080p 1080f 2160 2160p 2160f 1440 1440f 1348 1408 1420 1480 1500 1620 1764 1772 1780 1788 1792 1800 h464 h536 h540 h544 h580 h640 h692 h960 h988 h1080 h1196 c1 c2 c3 c4 c5 c6"
+set "TOK_CROP=none auto 43 169 696 752 768 800 804 808 812 816 872 920 960 1012 1024 1036 1040 720 720p 720f 1080 1080p 1080f 2160 2160p 2160f 1440 1440f 1348 1408 1420 1480 1500 1620 1764 1772 1780 1788 1792 1800 h464 h536 h540 h544 h580 h640 h692 h960 h988 h1080 h1196 c1 c2 c3 c4 c5 c6"
 set "TOK_FILTER=none edgelevel smooth nlmeans gauss bm3d sharp denoise denoiseHQ artifact artifactHQ vsr vsrArtifact vsrArtifactHQ vsrDenoise vsrDenoiseHQ vsrDeBlur vsrDeBlurHQ vsrDetailRestore vsrDetailRestoreHQ vsrStream vsrStreamHQ deHalo deHalo2 vhsRestore log f1 f2 f3 f4 f5 f6"
 set "TOK_MODE=none deint ivtc rtgmc rtgmcp double framegen framegen4 framegen8 framegenHQ 23fps 25fps 30fps 60fps 29fps 59fps lighter darker vintage linear tweak hdrToSDR hdrToSDRR hdrToSDRM hdrToSDRH dv dolby-vision"
 set "TOK_DECODER=def hw sw auto"
@@ -1006,6 +1007,7 @@ $StandardResolutions1080 = @{
     268 = @{ Crop="0:134:0:134"; Res="1920x812" }
     264 = @{ Crop="0:132:0:132"; Res="1920x816" }
     208 = @{ Crop="0:104:0:104"; Res="1920x872" }
+    160 = @{ Crop="0:80:0:80";   Res="1920x920" }
     120 = @{ Crop="0:60:0:60";   Res="1920x960" }
      68 = @{ Crop="0:34:0:34";   Res="1920x1012" }
      56 = @{ Crop="0:28:0:28";   Res="1920x1024" }

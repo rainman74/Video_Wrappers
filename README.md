@@ -97,7 +97,7 @@ nvencc64_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [c
 | `none` | Kein Crop |
 
 **Vertikaler Crop (schwarze Balken oben/unten entfernen, Zielbreite 1920):**
-`696`, `752`, `768`, `800`, `804`, `808`, `812`, `816`, `872`, `960`, `1012`, `1024`, `1036`, `1040`
+`696`, `752`, `768`, `800`, `804`, `808`, `812`, `816`, `872`, `920`, `960`, `1012`, `1024`, `1036`, `1040`
 
 **Resolutionen (kein aktiver Crop, nur Skalierung):**
 | Wert | Auflösung |
