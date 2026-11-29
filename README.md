@@ -87,11 +87,11 @@ ffmpeg_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chk
 **Automatisch:**
 | Wert | Verhalten |
 |------|-----------|
-| `auto` | Führt `ffmpeg cropdetect` an 3 Zeitpunkten durch, ermittelt per Median schwarze Balken und mapped auf Standard-16:9-Resolutionen |
+| `auto` | `cropdetect` an 3 relativen Zeitpunkten (15/45/75 % der Laufzeit), Median; Snap auf Whitelist (Toleranz −4/+8 px), getrennte Tabellen für 1080p- und 720p-Basis; bei Windowbox/Asymmetrie/anamorphem SAR/unpassender Toleranz → `_Check` mit Grund in der WARNUNG |
 | `none` | Kein Crop |
 
 **Vertikaler Crop (schwarze Balken oben/unten entfernen, Zielbreite 1920):**
-`696`, `768`, `800`, `804`, `808`, `812`, `816`, `872`, `960`, `1012`, `1024`, `1036`, `1040`
+`696`, `752`, `768`, `800`, `804`, `808`, `812`, `816`, `872`, `920`, `960`, `1012`, `1024`, `1036`, `1040`
 
 **Resolutionen (kein aktiver Crop, nur Skalierung):**
 | Wert | Auflösung |
@@ -105,9 +105,15 @@ ffmpeg_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chk
 | `2160` | 3840x-2 (Breite fix) |
 | `2160p` | -2x2160 (Höhe fix) |
 | `2160f` | 3840x2160 (fest) |
+| `43` | 720x540 (4:3-Ausgabe, spline36) |
+| `169` | 960x540 (16:9-Ausgabe, spline36) |
 
 **Letterbox-Standards (1920x1080 Basis mit horizontalem Crop):**
-`1440`, `1440f`, `1348`, `1420`, `1480`, `1500`, `1764`, `1772`, `1780`, `1788`, `1792`, `1800`
+`1348`, `1408`, `1420`, `1440`, `1440f`, `1480`, `1500`, `1620`, `1764`, `1772`, `1780`, `1788`, `1792`, `1800`
+
+**720p-Basis (1280x720 Quellen):**
+- Vertikaler Crop: `h464`, `h536`, `h540`, `h544`, `h580`, `h640`, `h692`
+- Pillarbox (seitlicher Crop → 720er Ausgabe): `h960`, `h988`, `h1080`, `h1196`
 
 **Aliase (alle = kein Crop):** `c1`, `c2`, `c3`, `c4`, `c5`, `c6`
 

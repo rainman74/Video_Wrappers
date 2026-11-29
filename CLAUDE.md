@@ -59,7 +59,7 @@ Batch-Wrapper für `ffmpeg.exe` (NVENC-Hardwareencoding) plus zwei Master-Conver
 
 ## Zweistufige Codec-/Stream-Prüfung (Audio-Reencode-Pfad, 2026-11-27)
 
-Stand `ffmpeg_wrapper.cmd`: **1108 Zeilen**. Bei `CHECK_ENCODED=1` (Parameter 8 leer/`def`/`true`) und passendem Video-Codec wird zusätzlich das Audio geprüft: `:SETAUDIO` setzt `AUDIO_MODE` (Z. 84–103), die neue Routine `:CHECK_AUDIO_STREAMS` (Z. 240–287) liest `ffprobe -select_streams a -show_entries stream=index,codec_name,channels -of csv=p=0` und baut `FF_AUDIO_ARGS`/`FF_AUDIO_INFO`.
+Stand `ffmpeg_wrapper.cmd`: **1188 Zeilen** (Stand 2026-11-30). Bei `CHECK_ENCODED=1` (Parameter 8 leer/`def`/`true`) und passendem Video-Codec wird zusätzlich das Audio geprüft: `:SETAUDIO` setzt `AUDIO_MODE` (Z. 84–103), die neue Routine `:CHECK_AUDIO_STREAMS` (Z. 240–287) liest `ffprobe -select_streams a -show_entries stream=index,codec_name,channels -of csv=p=0` und baut `FF_AUDIO_ARGS`/`FF_AUDIO_INFO`.
 
 - **Fall A — `copy`/`copy1`/`copy2`/`copy12`/`copy23`:** `AUDIO_MODE=copy` → unverändertes Verschieben/Muxen nach `_Converted`, `SKIP_FILE=1`; Track-Filter werden bei bereits encodiertem Video ignoriert.
 - **Fall B — `ac3`/`aac`/`eac3` (leer = ac3):** keine Audiospuren **oder** alle Spuren konform → bisheriges Verschieben (`TARGET_DIR`). Mindestens eine Spur abweichend → `TARGET_DIR` bleibt leer, `AUDIO_ONLY_FFMPEG=1` (Entscheidungsmatrix Z. 329–343).
@@ -70,21 +70,31 @@ Stand `ffmpeg_wrapper.cmd`: **1108 Zeilen**. Bei `CHECK_ENCODED=1` (Parameter 8 
 
 **Tests (2026-11-27, real):** gemischt (`ac3` 2ch copy + `aac` 6ch → `ac3` 6ch 384k), alle konform → Verschieben, `copy`/`copy1` → Verschieben, ohne Audio → Verschieben, `aac`-/`eac3`-Ziel, `he10`-Ziel, `av1`/`av10`-Ziel (libsvtav1-Quelle) → Audio-Pfad mit Video-Copy; **Video-MD5 identisch**, Quelle bleibt, Untertitel + Font-Attachment erhalten, MP4-Quelle → MKV-Ausgabe, `CHECK_ENCODED=false` → normaler Encode-Pfad unverändert. Token-Tabellen und bestehende Routinen unverändert.
 
-## Toter Code im `ffmpeg_wrapper.cmd` (Stand 2026-11-27; Zeilen nach Audio-Patch aktualisiert)
+## Auto-Crop & Crop-Tokens (Stand 2026-11-30)
 
-Der Wrapper ist aus `nvencc64_wrapper.cmd` (Schwester-Repo `NVEncC64_Wrapper`) abgeleitet. Dort ist die Resize-Logik **lebendig**, weil NVEncC getrennte Optionen für Crop (`--crop`), Zielauflösung (`--output-res`) und Resampler (`--vpp-resize spline36`) hat. Im ffmpeg-Wrapper ist sie **nicht nötig**: `-vf crop=W:H:X:Y` legt die Ausgabeauflösung direkt fest, Skalierung passiert nur über explizite `zscale`-Crop-Profile. Die folgenden Stellen sind deshalb inaktiv, bleiben aber absichtlich im Code (Referenz für ein späteres Aufräumen; Entfernen wäre eine reine Löschung ohne Verhaltensänderung):
+`:SETCROP` (Z. 105–180) hat jetzt **59 Tokens** wie `nvencc64_wrapper` (`TOK_CROP` Z. 887). Neu 2026-11-30: `43`/`169` (`zscale=w=720:h=540` bzw. `960:540:filter=spline36`), `752`, `920`, `1408`, `1620`, 720p-vertikal `h464 h536 h540 h544 h580 h640 h692`, 720p-Pillarbox `h960 h988 h1080 h1196`. Crop-Werte sind absolute ffmpeg-Crops (`crop=W:H:X:Y`, 1080p- bzw. 720p-Basis); `43`/`169` skalieren per `zscale` spline36.
 
-**Bereits entfernt (2026-11-25):** `RESIZE_PARAM`-Zweige (ehem. 416–423), `RESIZE_REQUIRED` (ehem. 267/379/386/391), `FILTER_HAS_RESIZE`/`FILTER_HAS_SCALE_CUDA`/`FILTER_HAS_HWUPLOAD`-Block (ehem. 33–57). Übrig sind nur noch:
+Auto-Crop (PS-Probe Z. 910–1098, `:RUN_PROBE` Z. 752–800, `:MAIN` Z. 455–483) ist an den NVEncC-Wrapper angeglichen:
+
+- **Duale Whitelist:** 1080-Tabelle (TotalV 0/40/44/56/68/120/160/208/264/268/272/276/280/312/328/384) und 1080-Breiten (1348/1408/1420/1440/1480/1500/1620/1764/1772/1780/1788/1792/1800); 720-Tabelle (0/28/80/140/176/184/256) und 720-Breiten (960/988/1080/1196); Auswahl `$Use1080 = Breite ≥1600 oder Höhe ≥1000`.
+- **Proben:** 3 relative Zeitpunkte 15/45/75 % der Laufzeit (min. 0,2 s; Fallback 0,2/0,6/1,0 s) — funktioniert auch bei kurzen Clips (<20 min).
+- **Vorprüfungen/Rejects:** ungerade Maße, zu klein (<960×464), SAR ≠ 1:1, Windowbox, vertikale Asymmetrie >10, einseitiger Crop, horizontale Asymmetrie >2, Toleranz über `SnapOver`/`SnapUnder` (4/8), kein Cropdetect-Ergebnis, unplausible Fenster (<50 %).
+- **Contract:** Probe schreibt `SET NVEnc_CropRect=W:H:X:Y` bzw. `SET NVEnc_Reject=Grund`; `:RUN_PROBE` liefert `AUTO_RECT`/`PROBE_REASON`; `:MAIN` setzt `CROP_VAL=crop=!AUTO_RECT!` und warnt mit Grund (`WARNING: Auto-crop rejected (…). Moving file to _Check.`; bei AVS weiter ohne Crop). Kein `_Check`-Move bei Erfolg, keine hardcodierte 1920/1080-Basis mehr.
+- **Tests (2026-11-30):** 82/82 Fälle grün — 51 Tokens (exakte Zielmaße), 29 Auto-Crop-Szenarien (1080/720 letterbox+pillarbox, No-Crop, 6 Rejects mit Grund), 2 Regression (Crop+Filter, zscale). Quelle bleibt bei Reject erhalten, `_Check`-Move nur mit Grund.
+
+## Toter Code im `ffmpeg_wrapper.cmd` (Stand 2026-11-30)
+
+Der Wrapper ist aus `nvencc64_wrapper.cmd` (Schwester-Repo `NVEncC64_Wrapper`) abgeleitet. Dort ist die Resize-Logik **lebendig**, weil NVEncC getrennte Optionen für Crop (`--crop`), Zielauflösung (`--output-res`) und Resampler (`--vpp-resize spline36`) hat. Im ffmpeg-Wrapper ist sie **nicht nötig**: `-vf crop=W:H:X:Y` legt die Ausgabeauflösung direkt fest, Skalierung passiert nur über explizite `zscale`-Crop-Profile.
+
+**Bereits entfernt:** 2026-11-25 `RESIZE_PARAM`-Zweige, `RESIZE_REQUIRED`, `FILTER_HAS_RESIZE`/`FILTER_HAS_SCALE_CUDA`/`FILTER_HAS_HWUPLOAD`; 2026-11-30 `NVEnc_Res`/`AUTO_RES`/`TEMP_RES`-Kette (Probe schreibt nur noch `NVEnc_CropRect`) und Debug-`!CROP!` (nutzt jetzt `CROP_VAL`). Übrig sind nur noch:
 
 | Stelle | Zeilen | Befund |
 |---|---|---|
-| `AUTO_RES_W`, `AUTO_RES_H` | 300–302 | Initialisierung, nie gelesen (Zeilen 300/301 doppelt identisch) |
-| `AUTO_RES` / `TEMP_RES` / `NVEnc_Res` | 741, 779, 782; PS-Probe 924/982/991/1015 | Probe liefert das `--output-res`-Analogon, wird aber nicht verwendet; Code 1:1 aus dem NVEncC-Repo übernommen |
-| `FOUND` | 292, 296 | Zähler, nie gelesen |
-| `!CROP!` (Debug) | 476 | `%DBG%`-Zeile nutzt eine nicht existierende Variable; korrekt wäre `CROP_VAL`; nur bei `DEBUG=1` sichtbar |
+| `AUTO_RES_W`, `AUTO_RES_H` | 317–319 | Initialisierung, nie gelesen (Zeilen 317/318 doppelt identisch); funktionslos, Entfernen ohne Verhaltensänderung |
+| `FOUND` | 309, 313 | Zähler, nie gelesen; funktionslos, Entfernen ohne Verhaltensänderung |
 
-- **Erledigt (2026-11-25) — Spline36-Parität:** Die 9 Auflösungs-Profile in `:SETCROP` (Zeilen 128–136) skalieren jetzt mit `zscale=w=…:h=…:filter=spline36` — echtes Spline36 über zimg, Seitenverhältnis über `h=-1`/`w=-2`. `zscale` war im Wrapper bereits für HDR→SDR im Einsatz. Die `crop=`-Profile und Auto-Crop sind unverändert (crop skaliert nicht).
-- **Auto-Crop für Nicht-1080p:** Die feste Basis `1920/1080` (Zeilen 459–460) und die Probe-Standardwerttabelle müssten dynamisch werden; die Skalierung gehörte dann als eigene `zscale`-Stufe in den `VF_CHAIN`.
+- **Erledigt (2026-11-25) — Spline36-Parität:** Die 9 Auflösungs-Profile in `:SETCROP` (Zeilen 128–136) skalieren mit `zscale=w=…:h=…:filter=spline36`.
+- **Erledigt (2026-11-30) — Auto-Crop 720p/1080p:** siehe Abschnitt „Auto-Crop & Crop-Tokens".
 
 ## Historie (Auszug)
 
@@ -97,6 +107,8 @@ Der Wrapper ist aus `nvencc64_wrapper.cmd` (Schwester-Repo `NVEncC64_Wrapper`) a
 - 2026-11-25: Toten Code aus `ffmpeg_wrapper.cmd` entfernt (`RESIZE_PARAM`, `RESIZE_REQUIRED`, `FILTER_HAS_*`); die 9 Auflösungs-Profile in `:SETCROP` von `scale=` auf `zscale=…:filter=spline36` umgestellt (echtes Spline36 via zimg, NVEncC-Parität)
 - 2026-11-25: Horizontale Auto-Erkennung um Standardbreite `1772` ergänzt (`$StandardWidths` im Probe) und Crop-Profil `1772` (`crop=1772:1080:74:0`) inkl. Token/README aufgenommen
 - 2026-11-27: Zweistufige Codec-/Stream-Prüfung im `ffmpeg_wrapper`: bei `CHECK_ENCODED=1` werden Audiospuren geprüft (`:SETAUDIO` mit `AUDIO_MODE`, neue Routine `:CHECK_AUDIO_STREAMS`, Entscheidungsmatrix in `:MAIN`); abweichende Spuren werden per FFmpeg-Audio-Reencode (Video `copy`, Quelle bleibt erhalten) neu encodiert, konforme Spuren/`copy`-Fälle verschieben wie bisher
+- 2026-11-30: `ffmpeg_wrapper.cmd` Auto-Crop auf NVEncC-Parität umgebaut (duale 1080/720-Tabellen, relative Probe-Zeiten, SAR/Odd/Windowbox/Toleranz-Rejects, `NVEnc_CropRect`/`PROBE_REASON`); Crop-Tokens auf 59 erweitert (`43`, `169`, `752`, `920`, `1408`, `1620`, 720p-Basis `h*`); `NVEnc_Res`/`AUTO_RES` entfernt; Embedded-PS1 nur minimalinvasiv gepatcht; Testmatrix 82/82
+- 2026-11-30: README (Crop-Tabellen, Auto-Crop-Beschreibung) und diese Datei (Auto-Crop-Abschnitt, Toter-Code-Liste) nachgezogen
 
 ## Abbruch-/CTRL+C-Sicherheit (Stand 2026-11-13)
 
@@ -105,7 +117,7 @@ Bei CTRL+C während der Konvertierung bleiben keine unvollständigen Dateien unt
 - **Temp-Datei + Rename**: Jede Ausgabe wird zuerst als `<Name>.part.<ext>` geschrieben (in `_Converted`, bei `mask`/`join`/`cut` im Arbeitsordner) und **erst nach Erfolg** auf den finalen Namen umbenannt.
 - **Fehlerpfad**: Bei ffmpeg-Fehler/Abbruch wird die Teil-Ausgabe **gelöscht**, eine WARNUNG ausgegeben und die **Quelle bleibt stehen**. Warntext je Skript: `ffmpeg_wrapper`/`ffmpeg_avs` → `WARNING: Encoding failed or cancelled. Source not moved.`; `ffmpeg_audio_converter`/`ffmpeg_video_converter` → `WARNING: Conversion failed or cancelled. Source not moved.` (bei `join`/`cut` → `Join failed or cancelled`/`Cut failed or cancelled`). Kein `_Check`-Move mehr.
 - **Exitcode-Auswertung**: Nicht mehr `if errorlevel 1`, sondern `set "RC=!ERRORLEVEL!"` + `if not "!RC!"=="0"` — damit wird **jeder** Code ≠ 0 als Fehler/Abbruch erkannt, auch der CTRL+C-Status `0xC000013A` (als `-1073741510`). Vorher wurde ein Abbruch mit negativem Exitcode übersehen (Teil-Datei wurde dann als final umbenannt). Umgestellt: `ffmpeg_wrapper`, `ffmpeg_audio_converter`, `ffmpeg_video_converter` (Commit `9aea16d`) und `ffmpeg_avs` (Commit `ae41055`, 2026-11-13); `bin\cube.cmd` nutzt weiter `if errorlevel 1`, `bin\clut.cmd` prüft nur die Existenz der Teil-Datei — dort also keine CTRL+C-Erkennung.
-- **`_Check`-Verwendung** (nur `ffmpeg_wrapper`; die drei Converter nutzen kein `_Check`): Vorprüf-Fehler — Codec nicht erkannt (Zeilen 324–326), Probe fehlgeschlagen (447–450) — sowie Nachbearbeitungs-/Remux-Fehler: EDIT_TAGS-PowerShell- oder mkvpropedit-Fehler (Ausgabe → `_Check`, 601–602, 608–609, 634–635) und defekter Re-Mux mit 0 Streams (Quelle → `_Check`, 676–679).
+- **`_Check`-Verwendung** (nur `ffmpeg_wrapper`; die drei Converter nutzen kein `_Check`): Vorprüf-Fehler — Codec nicht erkannt (Zeilen 342–344), Probe fehlgeschlagen/Reject (469–476) — sowie Nachbearbeitungs-/Remux-Fehler: EDIT_TAGS-PowerShell- oder mkvpropedit-Fehler (Ausgabe → `_Check`, 618, 625, 651) und defekter Re-Mux mit 0 Streams (Quelle → `_Check`, 695).
 - **Aufräumen beim Start** (je Skript in `MAIN`): `ffmpeg_wrapper`/`ffmpeg_avs` → `_Converted\*.part.mkv`; `ffmpeg_audio_converter` → `_Converted\*.part.*`; `ffmpeg_video_converter` → `_Converted\*.part.*`, `*.part.mkv`, `*.part.gif`, `*_mask.part.png`, `*_clip.part.mkv` (läuft **nicht** bei `cut`/`join` — `MAIN` springt vorher zu `RUN_CUT`/`RUN_JOIN`); `bin\cube.cmd` → `*.part.cube`, `*_512.part.png`; `bin\clut.cmd` → `*_haldclut*.part.png`.
 - **Grenze**: Die „Terminate batch job (Y/N)"-Beendigung von cmd lässt sich nicht abfangen — dann bleibt höchstens ein `.part`-Rest liegen, der beim nächsten Lauf entfernt wird.
 - **Betroffen**: `ffmpeg_audio_converter` (normal/`mp3`/`silence`), `ffmpeg_video_converter` (burn/gif/lut/mask/extract/srt_merge/strip/cut/join), `ffmpeg_wrapper` (Encode + mkvmmerge-Re-Mux im Check-Encoded-Block), `ffmpeg_avs`; im NVEncC-Repo analog `nvencc64_wrapper`; dazu `bin\cube.cmd` und `bin\clut.cmd` (Part-Handling ja, aber ohne `RC=!ERRORLEVEL!`-Auswertung).

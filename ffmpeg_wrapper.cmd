@@ -112,7 +112,10 @@ if /i "%4"=="none" (
 	set "CROP_VAL="
 	exit /b
 )
+if "%4"=="43"				(set "CROP_VAL=zscale=w=720:h=540:filter=spline36")
+if "%4"=="169"				(set "CROP_VAL=zscale=w=960:h=540:filter=spline36")
 if "%4"=="696"				(set "CROP_VAL=crop=1920:696:0:192")
+if "%4"=="752"				(set "CROP_VAL=crop=1920:752:0:164")
 if "%4"=="768"				(set "CROP_VAL=crop=1920:768:0:156")
 if "%4"=="800"				(set "CROP_VAL=crop=1920:800:0:140")
 if "%4"=="804"				(set "CROP_VAL=crop=1920:804:0:138")
@@ -120,6 +123,7 @@ if "%4"=="808"				(set "CROP_VAL=crop=1920:808:0:136")
 if "%4"=="812"				(set "CROP_VAL=crop=1920:812:0:134")
 if "%4"=="816"				(set "CROP_VAL=crop=1920:816:0:132")
 if "%4"=="872"				(set "CROP_VAL=crop=1920:872:0:104")
+if "%4"=="920"				(set "CROP_VAL=crop=1920:920:0:80")
 if "%4"=="960"				(set "CROP_VAL=crop=1920:960:0:60")
 if "%4"=="1012"				(set "CROP_VAL=crop=1920:1012:0:34")
 if "%4"=="1024"				(set "CROP_VAL=crop=1920:1024:0:28")
@@ -137,15 +141,28 @@ if "%4"=="2160f"			(set "CROP_VAL=zscale=w=3840:h=2160:filter=spline36")
 if "%4"=="1440"				(set "CROP_VAL=crop=1440:1080:240:0")
 if "%4"=="1440f"			(set "CROP_VAL=crop=1440:1080:0:0")
 if "%4"=="1348"				(set "CROP_VAL=crop=1348:1080:286:0")
+if "%4"=="1408"				(set "CROP_VAL=crop=1408:1080:256:0")
 if "%4"=="1420"				(set "CROP_VAL=crop=1420:1080:250:0")
 if "%4"=="1480"				(set "CROP_VAL=crop=1480:1080:220:0")
 if "%4"=="1500"				(set "CROP_VAL=crop=1500:1080:210:0")
+if "%4"=="1620"				(set "CROP_VAL=crop=1620:1080:150:0")
 if "%4"=="1764"				(set "CROP_VAL=crop=1764:1080:78:0")
 if "%4"=="1772"				(set "CROP_VAL=crop=1772:1080:74:0")
 if "%4"=="1780"				(set "CROP_VAL=crop=1780:1080:70:0")
 if "%4"=="1788"				(set "CROP_VAL=crop=1788:1080:66:0")
 if "%4"=="1792"				(set "CROP_VAL=crop=1792:1080:64:0")
 if "%4"=="1800"				(set "CROP_VAL=crop=1800:1080:60:0")
+if "%4"=="h464"				(set "CROP_VAL=crop=1280:464:0:128")
+if "%4"=="h536"				(set "CROP_VAL=crop=1280:536:0:92")
+if "%4"=="h540"				(set "CROP_VAL=crop=1280:540:0:90")
+if "%4"=="h544"				(set "CROP_VAL=crop=1280:544:0:88")
+if "%4"=="h580"				(set "CROP_VAL=crop=1280:580:0:70")
+if "%4"=="h640"				(set "CROP_VAL=crop=1280:640:0:40")
+if "%4"=="h692"				(set "CROP_VAL=crop=1280:692:0:14")
+if "%4"=="h960"				(set "CROP_VAL=crop=960:720:160:0")
+if "%4"=="h988"				(set "CROP_VAL=crop=988:720:146:0")
+if "%4"=="h1080"			(set "CROP_VAL=crop=1080:720:100:0")
+if "%4"=="h1196"			(set "CROP_VAL=crop=1196:720:42:0")
 if "%4"=="c1"				(set "CROP_VAL=")
 if "%4"=="c2"				(set "CROP_VAL=")
 if "%4"=="c3"				(set "CROP_VAL=")
@@ -300,6 +317,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
 	set "AUTO_RES_W="
 	set "AUTO_RES_W="
 	set "AUTO_RES_H="
+	set "PROBE_REASON="
 	set "SRC_CODEC="
 	set "VIDEO_MATCH="
 	set "AUDIO_ONLY_FFMPEG=0"
@@ -442,26 +460,25 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
 			if "!PROBE_OK!"=="0" (
 				if "!IS_AVS!"=="1" (
 					%DBG% RUN_PROBE failed for AviSynth script, continuing without crop
-					echo %ESC%[91mWARNING: Probe failed for AviSynth script - continuing without auto-crop.%ESC%[0m
+					if defined PROBE_REASON (
+						echo %ESC%[91mWARNING: Probe failed for AviSynth script ^(!PROBE_REASON!^) - continuing without auto-crop.%ESC%[0m
+					) else (
+						echo %ESC%[91mWARNING: Probe failed for AviSynth script - continuing without auto-crop.%ESC%[0m
+					)
 				) else (
 					%DBG% RUN_PROBE failed, moving file to _Check
-					echo %ESC%[91mWARNING: Probe failed or source too small. Moving file to _Check.%ESC%[0m
+					if defined PROBE_REASON (
+						echo %ESC%[91mWARNING: Auto-crop rejected ^(!PROBE_REASON!^). Moving file to _Check.%ESC%[0m
+					) else (
+						echo %ESC%[91mWARNING: Probe failed or source too small. Moving file to _Check.%ESC%[0m
+					)
 					call :ENSURE_DIR "_Check"
 					move /Y "%%I" "_Check\" >nul
 					set "SKIP_FILE=1"
 				)
 			) else (
-				if "!AUTO_CROP!"=="0:0:0:0" (
-					%DBG% AUTO-CROP: no crop detected, passthrough
-					set "CROP_VAL=null"
-				) else (
-					for /f "tokens=1,2,3,4 delims=:" %%a in ("!AUTO_CROP!") do (
-						set /a "crop_w=1920 - %%a - %%c"
-						set /a "crop_h=1080 - %%b - %%d"
-						set "CROP_VAL=crop=!crop_w!:!crop_h!:%%a:%%b"
-					)
-				)
-				%DBG% AUTO-CROP final result: !CROP!
+				set "CROP_VAL=crop=!AUTO_RECT!"
+				%DBG% AUTO-CROP final result: !CROP_VAL!
 			)
 		)
 
@@ -474,7 +491,6 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
 		)
 		%DBG% RUN_PROBE: RC=!PROBE_OK!
 		%DBG% RUN_PROBE: FFmpeg_Crop=!crop_x!:!crop_y!
-		%DBG% RUN_PROBE: FFmpeg_Res=!crop_w!:!crop_h!
 
 		set "VF_CHAIN="
 		if defined CROP_VAL set "VF_CHAIN=!CROP_VAL!"
@@ -737,10 +753,8 @@ exit /b
 setlocal
 set "S=" & set "E="
 set "PROBE_OK=0"
-set "AUTO_CROP="
-set "AUTO_RES="
-set "NVEnc_Crop="
-set "NVEnc_Res="
+set "NVEnc_CropRect="
+set "NVEnc_Reject="
 set "PS_SCRIPT=%TEMP%\probe_temp_%RANDOM%.ps1"
 set "PS_SET_FILE=%TEMP%\probe_set_vars_%RANDOM%.cmd"
 set "PS_STATUS_FILE=%TEMP%\probe_status_output_%RANDOM%.tmp"
@@ -770,16 +784,14 @@ if exist "%PS_SET_FILE%" del /F "%PS_SET_FILE%"
 if exist "%PS_STATUS_FILE%" del /F "%PS_STATUS_FILE%"
 
 if "%RC%"=="0" goto :PROBE_OK
-if "%RC%"=="8" if defined NVEnc_Crop goto :PROBE_OK
+if "%RC%"=="8" if defined NVEnc_CropRect goto :PROBE_OK
 
-endlocal & exit /b 1
+endlocal & set "PROBE_REASON=%NVEnc_Reject%" & exit /b 1
 
 :PROBE_OK
-set "TEMP_CROP=%NVEnc_Crop%"
-set "TEMP_RES=%NVEnc_Res%"
+set "TEMP_RECT=%NVEnc_CropRect%"
 endlocal & (
-	set "AUTO_CROP=%TEMP_CROP%"
-	set "AUTO_RES=%TEMP_RES%"
+	set "AUTO_RECT=%TEMP_RECT%"
 	set "PROBE_OK=1"
 )
 exit /b 0
@@ -872,7 +884,7 @@ exit /b
 set "TOK_ENCODER=def hevc he10 h264 av1 av10"
 set "TOK_AUDIO=copy copy1 copy2 copy12 copy23 ac3 aac eac3"
 set "TOK_QUALITY=def auto hq uhq lq ulq"
-set "TOK_CROP=none auto 696 768 800 804 808 812 816 872 960 1012 1024 1036 1040 720 720p 720f 1080 1080p 1080f 2160 2160p 2160f 1348 1420 1440 1440f 1480 1500 1764 1772 1780 1788 1792 1800 c1 c2 c3 c4 c5 c6"
+set "TOK_CROP=none auto 43 169 696 752 768 800 804 808 812 816 872 920 960 1012 1024 1036 1040 720 720p 720f 1080 1080p 1080f 2160 2160p 2160f 1440 1440f 1348 1408 1420 1480 1500 1620 1764 1772 1780 1788 1792 1800 h464 h536 h540 h544 h580 h640 h692 h960 h988 h1080 h1196 c1 c2 c3 c4 c5 c6"
 set "TOK_FILTER=none text reverb deblock edgelevel smooth smooth31 smooth63 nlmeans gauss gauss5 median largemedian sharp denoise denoisehq artifact artifacthq superres superreshq ushrp ushrpdenoise ushrpdenoisehq ushrpartifact ushrpartifacthq log f1 f2 f3 f4 f5 f6"
 set "TOK_MODE=none deint yadif yadifbob double 23fps 25fps 30fps 60fps 29fps 59fps tweak brighter darker lighter vintage linear HDRtoSDR HDRtoSDRR HDRtoSDRM HDRtoSDRH dv dolby-vision"
 set "TOK_DECODER=def cuda cuvid vp8 vp9 vpx sw mpeg2 auto"
@@ -921,8 +933,14 @@ function Get-Median {
 		return [int](($Sorted[($Count / 2) - 1] + $Sorted[$Count / 2]) / 2)
 	}
 }
+function Set-Reject ($Reason) {
+	Write-Status "REJECTED: $Reason"
+	"SET NVEnc_Reject=$Reason" | Out-File -Encoding ASCII $SetFile
+	exit 8
+}
 $StandardResolutions = @{
 	384 = @{ Crop="0:192:0:192"; Res="1920x696" }
+	328 = @{ Crop="0:164:0:164"; Res="1920x752" }
 	312 = @{ Crop="0:156:0:156"; Res="1920x768" }
 	280 = @{ Crop="0:140:0:140"; Res="1920x800" }
 	276 = @{ Crop="0:138:0:138"; Res="1920x804" }
@@ -930,6 +948,7 @@ $StandardResolutions = @{
 	268 = @{ Crop="0:134:0:134"; Res="1920x812" }
 	264 = @{ Crop="0:132:0:132"; Res="1920x816" }
 	208 = @{ Crop="0:104:0:104"; Res="1920x872" }
+	160 = @{ Crop="0:80:0:80";	Res="1920x920" }
 	120 = @{ Crop="0:60:0:60";	 Res="1920x960" }
 	 68 = @{ Crop="0:34:0:34";	 Res="1920x1012" }
 	 56 = @{ Crop="0:28:0:28";	 Res="1920x1024" }
@@ -937,33 +956,75 @@ $StandardResolutions = @{
 	 40 = @{ Crop="0:20:0:20";	 Res="1920x1040" }
 	  0 = @{ Crop="0:0:0:0";	 Res="1920x1080" }
 }
-$StandardWidths = @(1800,1792,1788,1780,1772,1764,1500,1480,1440,1420,1348)
+$StandardWidths = @(1800,1792,1788,1780,1772,1764,1500,1620,1480,1440,1420,1408,1348)
+$StandardResolutions720 = @{
+	0 = @{ Crop="0:0:0:0";	Res="1280x720" }
+	28 = @{ Crop="0:14:0:14";	Res="1280x692" }
+	80 = @{ Crop="0:40:0:40";	Res="1280x640" }
+	140 = @{ Crop="0:70:0:70";	Res="1280x580" }
+	176 = @{ Crop="0:88:0:88";	Res="1280x544" }
+	184 = @{ Crop="0:92:0:92";	Res="1280x536" }
+	256 = @{ Crop="0:128:0:128";	Res="1280x464" }
+}
+$StandardWidths720 = @(1196,1080,988,960)
+$SnapOver = 4
+$SnapUnder = 8
 $ffmpegCmd = (get-command ffmpeg.exe).source
 $ffprobeCmd = (get-command ffprobe.exe).source
-$ProbeTimes = @("00:02:00","00:10:00","00:20:00")
+$ProbeTimes = @()
+$Duration = 0.0
+$DurInfo = @(& $ffprobeCmd -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 $VideoFile 2>&1)
+foreach ($d in $DurInfo) {
+	if ($d -match '^\d+(\.\d+)?$') {
+		$Duration = [double]::Parse($d, [System.Globalization.CultureInfo]::InvariantCulture)
+		break
+	}
+}
+if ($Duration -gt 1.5) {
+	foreach ($f in @(0.15,0.45,0.75)) {
+		$tv = [math]::Round($Duration * $f, 3)
+		if ($tv -gt ($Duration - 0.5)) { $tv = [math]::Round($Duration - 0.5, 3) }
+		if ($tv -lt 0.2) { $tv = 0.2 }
+		$ProbeTimes += $tv.ToString("0.000", [System.Globalization.CultureInfo]::InvariantCulture)
+	}
+} else {
+	$ProbeTimes = @("0.2","0.6","1.0")
+}
 $CropResults = @()
 if (-not (Test-Path $VideoFile)) { $ExitCode = 1 }
 if ($ExitCode -eq 0) {
-	$ResolutionInfo = & $ffprobeCmd -v error -select_streams v:0 -show_entries stream=width,height -of default=noprint_wrappers=1:nokey=1 $VideoFile 2>&1
-	$CleanRes = $ResolutionInfo | Where-Object { $_ -match '^\d+$' }
-	if ($CleanRes.Count -lt 2) { $ExitCode = 2 }
-	$OrigWidth	= [int]$CleanRes[0]
-	$OrigHeight = [int]$CleanRes[1]
-	if ($OrigWidth -lt 1280 -or $OrigHeight -lt 696) {
-		$RejectReason = "source too small (${OrigWidth}x${OrigHeight})"
-	}
-	if ($RejectReason) {
-		Write-Status "REJECTED: $RejectReason"
-		exit 8
+	$VideoInfo = @(& $ffprobeCmd -v error -select_streams v:0 -show_entries stream=width,height,sample_aspect_ratio -of default=noprint_wrappers=1:nokey=1 $VideoFile 2>&1)
+	$Dims = @($VideoInfo | Where-Object { $_ -match '^\d+$' })
+	if ($Dims.Count -lt 2) {
+		Set-Reject "could not read source resolution"
+	} else {
+		$OrigWidth	= [int]$Dims[0]
+		$OrigHeight = [int]$Dims[1]
+		if ((($OrigWidth % 2) -ne 0) -or (($OrigHeight % 2) -ne 0)) {
+			$RejectReason = "odd source dimension (${OrigWidth}x${OrigHeight})"
+		} elseif ($OrigWidth -lt 960 -or $OrigHeight -lt 464) {
+			$RejectReason = "source too small (${OrigWidth}x${OrigHeight})"
+		} else {
+			$Sar = $VideoInfo | Where-Object { $_ -match '^\d+:\d+$' } | Select-Object -First 1
+			if ($Sar -and ($Sar -notmatch '^(1:1|0:1)$')) {
+				$RejectReason = "anamorphic source (SAR $Sar) - manual crop required"
+			}
+		}
 	}
 }
+if ($ExitCode -eq 0 -and $RejectReason) { Set-Reject $RejectReason }
 if ($ExitCode -eq 0) {
 	foreach ($Time in $ProbeTimes) {
 		$out = & $ffmpegCmd -ss $Time -i $VideoFile -t 5 -vf "cropdetect=limit=24:round=2:reset=0" -f null - 2>&1
 		$m = [regex]::Matches($out,"crop=(\d+:\d+:\d+:\d+)") | Select-Object -Last 1
 		if ($m) {
 			$c = ($m.Value -replace 'crop=','') -split ':'
-			$CropResults += [PSCustomObject]@{ W=[int]$c[0]; H=[int]$c[1]; X=[int]$c[2]; Y=[int]$c[3] }
+			$W = [int]$c[0]; $H = [int]$c[1]; $X = [int]$c[2]; $Y = [int]$c[3]
+			if ($W -lt ($OrigWidth * 0.5) -or $H -lt ($OrigHeight * 0.5)) {
+				Write-Status "IGNORED: implausible crop window ${W}x${H} at ${Time}s"
+			} else {
+				$CropResults += [PSCustomObject]@{ W=$W; H=$H; X=$X; Y=$Y }
+			}
 		}
 	}
 	if ($CropResults.Count -eq 0) { $ExitCode = 4 }
@@ -973,46 +1034,65 @@ if ($ExitCode -eq 0) {
 	$H = Get-Median $CropResults.H
 	$X = Get-Median $CropResults.X
 	$Y = Get-Median $CropResults.Y
-	$CropL = $X; $CropR=$OrigWidth-$X-$W
-	$CropT = $Y; $CropB=$OrigHeight-$Y-$H
+	$CropL = [math]::Max(0, $X)
+	$CropR = [math]::Max(0, $OrigWidth - $X - $W)
+	$CropT = [math]::Max(0, $Y)
+	$CropB = [math]::Max(0, $OrigHeight - $Y - $H)
 	$TotalV = $CropT + $CropB
 	$TotalH = $CropL + $CropR
 	if ($TotalV -le 4 -and $TotalH -le 10) {
-		"SET NVEnc_Crop=0:0:0:0" | Out-File -Encoding ASCII $SetFile
-		"SET NVEnc_Res=${OrigWidth}x${OrigHeight}" | Out-File -Encoding ASCII $SetFile -Append
+		"SET NVEnc_CropRect=${OrigWidth}:${OrigHeight}:0:0" | Out-File -Encoding ASCII $SetFile
 		exit 0
 	}
-	if ($TotalV -le 2 -and $TotalH -gt 8) {
-		$BestW = $StandardWidths |
-			Sort-Object { [math]::Abs($_ - ($OrigWidth - $TotalH)) } |
-			Select-Object -First 1
-		$Side = [int](($OrigWidth - $BestW) / 2)
-		"SET NVEnc_Crop=${Side}:0:${Side}:0" | Out-File -Encoding ASCII $SetFile
-		"SET NVEnc_Res=${BestW}x${OrigHeight}" | Out-File -Encoding ASCII $SetFile -Append
-		exit 0
+	if ($TotalV -gt 4 -and $TotalH -gt 10) {
+		$RejectReason = "windowbox (V=$TotalV H=$TotalH) not supported"
 	}
-	if ([math]::Abs($CropT - $CropB) -gt 10) {
-		$RejectReason = "vertical asymmetry (T=$CropT B=$CropB)"
+	if ($TotalV -gt 4 -and (-not $RejectReason)) {
+		if ([math]::Abs($CropT - $CropB) -gt 10) {
+			$RejectReason = "vertical asymmetry (T=$CropT B=$CropB)"
+		} elseif ((($CropT -eq 0) -and ($CropB -gt 0)) -or (($CropB -eq 0) -and ($CropT -gt 0))) {
+			$RejectReason = "one-sided vertical crop (T=$CropT B=$CropB)"
+		}
 	}
-	elseif ( ($CropT -eq 0 -and $CropB -gt 0) -or ($CropB -eq 0 -and $CropT -gt 0) ) {
-		$RejectReason = "one-sided vertical crop (T=$CropT B=$CropB)"
+	if ($TotalH -gt 10 -and $TotalV -le 4 -and (-not $RejectReason)) {
+		if ([math]::Abs($CropL - $CropR) -gt 2) {
+			$RejectReason = "horizontal asymmetry (L=$CropL R=$CropR)"
+		}
 	}
-	elseif ($TotalV -eq 0 -and [math]::Abs($CropL - $CropR) -gt 2) {
-		$RejectReason = "horizontal asymmetry (no matching standard width)"
+	if ($RejectReason) { Set-Reject $RejectReason }
+	$Use1080 = ($OrigWidth -ge 1600) -or ($OrigHeight -ge 1000)
+	if ($TotalV -le 4) {
+		$Table = if ($Use1080) { $StandardWidths } else { $StandardWidths720 }
+		$MeasuredW = $OrigWidth - $TotalH
+		$BestW = @($Table | Sort-Object { [math]::Abs($_ - $MeasuredW) })[0]
+		$Over = $MeasuredW - $BestW
+		$Under = $BestW - $MeasuredW
+		if (($Over -gt $SnapOver) -or ($Under -gt $SnapUnder) -or ($BestW -ge ($OrigWidth - 4))) {
+			$RejectReason = "no standard pillarbox width (measured ${MeasuredW}px, tolerance -${SnapOver}/+${SnapUnder})"
+		} else {
+			$Side = [int](($OrigWidth - $BestW) / 2)
+			"SET NVEnc_CropRect=${BestW}:${OrigHeight}:${Side}:0" | Out-File -Encoding ASCII $SetFile
+			exit 0
+		}
+	} else {
+		$Table = if ($Use1080) { $StandardResolutions } else { $StandardResolutions720 }
+		$Best = $Table.GetEnumerator() | Where-Object { $_.Key -gt 0 } | Sort-Object { [math]::Abs($_.Key - $TotalV) } | Select-Object -First 1
+		if ($null -eq $Best) {
+			$RejectReason = "no standard letterbox height (TotalV=${TotalV}px)"
+		} else {
+			$Over = $Best.Key - $TotalV
+			$Under = $TotalV - $Best.Key
+			if (($Over -gt $SnapOver) -or ($Under -gt $SnapUnder)) {
+				$RejectReason = "no standard letterbox height (TotalV=${TotalV}px, tolerance -${SnapOver}/+${SnapUnder})"
+			} else {
+				$TargetH = [int]$Best.Value.Res.Split('x')[1]
+				$Top = [int](($OrigHeight - $TargetH) / 2)
+				"SET NVEnc_CropRect=${OrigWidth}:${TargetH}:0:${Top}" | Out-File -Encoding ASCII $SetFile
+				exit 0
+			}
+		}
 	}
-	if ($RejectReason) {
-		Write-Status "REJECTED: $RejectReason"
-		exit 8
-	}
-	$Best = $StandardResolutions.GetEnumerator() | Sort-Object { [math]::Abs($_.Key-$TotalV) } | Select-Object -First 1
-	$Top=$Best.Value.Crop.Split(':')[1]
-	$Bottom=$Best.Value.Crop.Split(':')[3]
-	$TargetH=$Best.Value.Res.Split('x')[1]
-	$FinalL=0; $TargetW=$OrigWidth
-	$NVEncCrop="${FinalL}:${Top}:${FinalL}:${Bottom}"
-	$NVEncRes="${TargetW}x$TargetH"
-	"SET NVEnc_Crop=$NVEncCrop" | Out-File -Encoding ASCII $SetFile
-	"SET NVEnc_Res=$NVEncRes"	| Out-File -Encoding ASCII $SetFile -Append
+	Set-Reject $RejectReason
 }
 exit $ExitCode
 #PS_RUN_PROBE_END#
