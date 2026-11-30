@@ -36,7 +36,7 @@ goto :END
 :SETQUALITY-HEVC
 set "AUTO_Q_FALLBACK=0"
 set "ACTUAL_Q=!REQ_Q!"
-if "!REQ_Q!"=="auto" (
+if /i "!REQ_Q!"=="auto" (
 	set "ACTUAL_Q=none"
 	echo "!FILENAME!" | findstr /c:"(19" >nul && set "ACTUAL_Q=hq"
 	echo "!FILENAME!" | findstr /c:"(20" >nul && set "ACTUAL_Q=def"
@@ -45,17 +45,17 @@ if "!REQ_Q!"=="auto" (
 set "PRESET=-preset:v p7"
 set "TUNING=-tune:v hq"
 set "B_REF=-bf:v 3 -refs:v 4 -b_ref_mode:v middle"
-if "!ACTUAL_Q!"=="uhq"		(set "QUALITY=22" & set "TUNING=-tune:v hq" & set "B_REF=-bf:v 4 -refs:v 4 -b_ref_mode:v middle")
-if "!ACTUAL_Q!"=="hq"		(set "QUALITY=24")
-if "!ACTUAL_Q!"=="def"		(set "QUALITY=26")
-if "!ACTUAL_Q!"=="lq"		(set "QUALITY=28")
-if "!ACTUAL_Q!"=="ulq"		(set "QUALITY=30" & set "TUNING=-tune:v ll" & set "PRESET=-preset p1" & set "B_REF=-bf:v 3 -refs:v 4 -b_ref_mode:v disabled")
+if /i "!ACTUAL_Q!"=="uhq"		(set "QUALITY=22" & set "TUNING=-tune:v hq" & set "B_REF=-bf:v 4 -refs:v 4 -b_ref_mode:v middle")
+if /i "!ACTUAL_Q!"=="hq"		(set "QUALITY=24")
+if /i "!ACTUAL_Q!"=="def"		(set "QUALITY=26")
+if /i "!ACTUAL_Q!"=="lq"		(set "QUALITY=28")
+if /i "!ACTUAL_Q!"=="ulq"		(set "QUALITY=30" & set "TUNING=-tune:v ll" & set "PRESET=-preset p1" & set "B_REF=-bf:v 3 -refs:v 4 -b_ref_mode:v disabled")
 exit /b
 
 :SETQUALITY-H264
 set "AUTO_Q_FALLBACK=0"
 set "ACTUAL_Q=!REQ_Q!"
-if "!REQ_Q!"=="auto" (
+if /i "!REQ_Q!"=="auto" (
 	set "ACTUAL_Q=none"
 	echo "!FILENAME!" | findstr /c:"(19" >nul && set "ACTUAL_Q=hq"
 	echo "!FILENAME!" | findstr /c:"(20" >nul && set "ACTUAL_Q=def"
@@ -64,42 +64,42 @@ if "!REQ_Q!"=="auto" (
 set "PRESET=-preset:v p7"
 set "TUNING=-tune:v hq"
 set "B_REF=-bf:v 3 -refs:v 4"
-if "!ACTUAL_Q!"=="uhq"		(set "QUALITY=20" & set "TUNING=-tune:v hq" & set "B_REF=-bf:v 4 -refs:v 4")
-if "!ACTUAL_Q!"=="hq"		(set "QUALITY=22")
-if "!ACTUAL_Q!"=="def"		(set "QUALITY=24")
-if "!ACTUAL_Q!"=="lq"		(set "QUALITY=26")
-if "!ACTUAL_Q!"=="ulq"		(set "QUALITY=28" & set "TUNING=-tune:v ll" & set "PRESET=-preset p1" & set "B_REF=-bf:v 3 -refs:v 4")
+if /i "!ACTUAL_Q!"=="uhq"		(set "QUALITY=20" & set "TUNING=-tune:v hq" & set "B_REF=-bf:v 4 -refs:v 4")
+if /i "!ACTUAL_Q!"=="hq"		(set "QUALITY=22")
+if /i "!ACTUAL_Q!"=="def"		(set "QUALITY=24")
+if /i "!ACTUAL_Q!"=="lq"		(set "QUALITY=26")
+if /i "!ACTUAL_Q!"=="ulq"		(set "QUALITY=28" & set "TUNING=-tune:v ll" & set "PRESET=-preset p1" & set "B_REF=-bf:v 3 -refs:v 4")
 exit /b
 
 :SETENCODER
 set "ENCODER=hevc_nvenc" & set "PROFILE=main"
-if "%1"=="def"				(set "ENCODER=hevc_nvenc" & set "PROFILE=main")
-if "%1"=="hevc"				(set "ENCODER=hevc_nvenc" & set "PROFILE=main")
-if "%1"=="he10"				(set "ENCODER=hevc_nvenc" & set "PROFILE=main10")
-if "%1"=="h264"				(set "ENCODER=h264_nvenc" & set "PROFILE=high")
-if "%1"=="av1"				(set "ENCODER=av1_nvenc"  & set "PROFILE=main")
-if "%1"=="av10"				(set "ENCODER=av1_nvenc"  & set "PROFILE=main")
+if /i "%1"=="def"			(set "ENCODER=hevc_nvenc" & set "PROFILE=main")
+if /i "%1"=="hevc"			(set "ENCODER=hevc_nvenc" & set "PROFILE=main")
+if /i "%1"=="he10"			(set "ENCODER=hevc_nvenc" & set "PROFILE=main10")
+if /i "%1"=="h264"			(set "ENCODER=h264_nvenc" & set "PROFILE=high")
+if /i "%1"=="av1"			(set "ENCODER=av1_nvenc"  & set "PROFILE=main")
+if /i "%1"=="av10"			(set "ENCODER=av1_nvenc"  & set "PROFILE=main")
 exit /b
 
 :SETAUDIO
 set "AUDIO=AUTO_LOGIC"
 set "AUDIO_MODE=ac3"
-if "%2"=="copy" set "AUDIO_MODE=copy"
-if "%2"=="copy1" set "AUDIO_MODE=copy"
-if "%2"=="copy2" set "AUDIO_MODE=copy"
-if "%2"=="copy12" set "AUDIO_MODE=copy"
-if "%2"=="copy23" set "AUDIO_MODE=copy"
-if "%2"=="ac3" set "AUDIO_MODE=ac3"
-if "%2"=="aac" set "AUDIO_MODE=aac"
-if "%2"=="eac3" set "AUDIO_MODE=eac3"
-if "%2"=="copy"				(set "AUDIO=-c:a copy")
-if "%2"=="copy1"			(set "AUDIO=-map 0:a:0 -c:a copy")
-if "%2"=="copy2"			(set "AUDIO=-map 0:a:1 -c:a copy")
-if "%2"=="copy12"			(set "AUDIO=-map 0:a:0 -c:a:0 copy -map 0:a:1 -c:a:1 copy")
-if "%2"=="copy23"			(set "AUDIO=-map 0:a:1 -c:a:0 copy -map 0:a:2 -c:a:1 copy")
-if "%2"=="ac3"				(set "AUDIO=AUTO_LOGIC")
-if "%2"=="aac"				(set "AUDIO=AUTO_LOGIC")
-if "%2"=="eac3"				(set "AUDIO=AUTO_LOGIC")
+if /i "%2"=="copy" set "AUDIO_MODE=copy"
+if /i "%2"=="copy1" set "AUDIO_MODE=copy"
+if /i "%2"=="copy2" set "AUDIO_MODE=copy"
+if /i "%2"=="copy12" set "AUDIO_MODE=copy"
+if /i "%2"=="copy23" set "AUDIO_MODE=copy"
+if /i "%2"=="ac3" set "AUDIO_MODE=ac3"
+if /i "%2"=="aac" set "AUDIO_MODE=aac"
+if /i "%2"=="eac3" set "AUDIO_MODE=eac3"
+if /i "%2"=="copy"			(set "AUDIO=-c:a copy")
+if /i "%2"=="copy1"			(set "AUDIO=-map 0:a:0 -c:a copy")
+if /i "%2"=="copy2"			(set "AUDIO=-map 0:a:1 -c:a copy")
+if /i "%2"=="copy12"			(set "AUDIO=-map 0:a:0 -c:a:0 copy -map 0:a:1 -c:a:1 copy")
+if /i "%2"=="copy23"			(set "AUDIO=-map 0:a:1 -c:a:0 copy -map 0:a:2 -c:a:1 copy")
+if /i "%2"=="ac3"			(set "AUDIO=AUTO_LOGIC")
+if /i "%2"=="aac"			(set "AUDIO=AUTO_LOGIC")
+if /i "%2"=="eac3"			(set "AUDIO=AUTO_LOGIC")
 exit /b
 
 :SETCROP
@@ -112,146 +112,146 @@ if /i "%4"=="none" (
 	set "CROP_VAL="
 	exit /b
 )
-if "%4"=="43"				(set "CROP_VAL=zscale=w=720:h=540:filter=spline36")
-if "%4"=="169"				(set "CROP_VAL=zscale=w=960:h=540:filter=spline36")
-if "%4"=="696"				(set "CROP_VAL=crop=1920:696:0:192")
-if "%4"=="752"				(set "CROP_VAL=crop=1920:752:0:164")
-if "%4"=="768"				(set "CROP_VAL=crop=1920:768:0:156")
-if "%4"=="800"				(set "CROP_VAL=crop=1920:800:0:140")
-if "%4"=="804"				(set "CROP_VAL=crop=1920:804:0:138")
-if "%4"=="808"				(set "CROP_VAL=crop=1920:808:0:136")
-if "%4"=="812"				(set "CROP_VAL=crop=1920:812:0:134")
-if "%4"=="816"				(set "CROP_VAL=crop=1920:816:0:132")
-if "%4"=="872"				(set "CROP_VAL=crop=1920:872:0:104")
-if "%4"=="920"				(set "CROP_VAL=crop=1920:920:0:80")
-if "%4"=="960"				(set "CROP_VAL=crop=1920:960:0:60")
-if "%4"=="1012"				(set "CROP_VAL=crop=1920:1012:0:34")
-if "%4"=="1024"				(set "CROP_VAL=crop=1920:1024:0:28")
-if "%4"=="1036"				(set "CROP_VAL=crop=1920:1036:0:22")
-if "%4"=="1040"				(set "CROP_VAL=crop=1920:1040:0:20")
-if "%4"=="720"				(set "CROP_VAL=zscale=w=1280:h=-1:filter=spline36")
-if "%4"=="720p"				(set "CROP_VAL=zscale=w=-2:h=720:filter=spline36")
-if "%4"=="720f"				(set "CROP_VAL=zscale=w=1280:h=720:filter=spline36")
-if "%4"=="1080"				(set "CROP_VAL=zscale=w=1920:h=-1:filter=spline36")
-if "%4"=="1080p"			(set "CROP_VAL=zscale=w=-2:h=1080:filter=spline36")
-if "%4"=="1080f"			(set "CROP_VAL=zscale=w=1920:h=1080:filter=spline36")
-if "%4"=="2160"				(set "CROP_VAL=zscale=w=3840:h=-1:filter=spline36")
-if "%4"=="2160p"			(set "CROP_VAL=zscale=w=-2:h=2160:filter=spline36")
-if "%4"=="2160f"			(set "CROP_VAL=zscale=w=3840:h=2160:filter=spline36")
-if "%4"=="1440"				(set "CROP_VAL=crop=1440:1080:240:0")
-if "%4"=="1440f"			(set "CROP_VAL=crop=1440:1080:0:0")
-if "%4"=="1348"				(set "CROP_VAL=crop=1348:1080:286:0")
-if "%4"=="1408"				(set "CROP_VAL=crop=1408:1080:256:0")
-if "%4"=="1420"				(set "CROP_VAL=crop=1420:1080:250:0")
-if "%4"=="1480"				(set "CROP_VAL=crop=1480:1080:220:0")
-if "%4"=="1500"				(set "CROP_VAL=crop=1500:1080:210:0")
-if "%4"=="1620"				(set "CROP_VAL=crop=1620:1080:150:0")
-if "%4"=="1764"				(set "CROP_VAL=crop=1764:1080:78:0")
-if "%4"=="1772"				(set "CROP_VAL=crop=1772:1080:74:0")
-if "%4"=="1780"				(set "CROP_VAL=crop=1780:1080:70:0")
-if "%4"=="1788"				(set "CROP_VAL=crop=1788:1080:66:0")
-if "%4"=="1792"				(set "CROP_VAL=crop=1792:1080:64:0")
-if "%4"=="1800"				(set "CROP_VAL=crop=1800:1080:60:0")
-if "%4"=="h464"				(set "CROP_VAL=crop=1280:464:0:128")
-if "%4"=="h536"				(set "CROP_VAL=crop=1280:536:0:92")
-if "%4"=="h540"				(set "CROP_VAL=crop=1280:540:0:90")
-if "%4"=="h544"				(set "CROP_VAL=crop=1280:544:0:88")
-if "%4"=="h580"				(set "CROP_VAL=crop=1280:580:0:70")
-if "%4"=="h640"				(set "CROP_VAL=crop=1280:640:0:40")
-if "%4"=="h692"				(set "CROP_VAL=crop=1280:692:0:14")
-if "%4"=="h960"				(set "CROP_VAL=crop=960:720:160:0")
-if "%4"=="h988"				(set "CROP_VAL=crop=988:720:146:0")
-if "%4"=="h1080"			(set "CROP_VAL=crop=1080:720:100:0")
-if "%4"=="h1196"			(set "CROP_VAL=crop=1196:720:42:0")
-if "%4"=="c1"				(set "CROP_VAL=")
-if "%4"=="c2"				(set "CROP_VAL=")
-if "%4"=="c3"				(set "CROP_VAL=")
-if "%4"=="c4"				(set "CROP_VAL=")
-if "%4"=="c5"				(set "CROP_VAL=")
-if "%4"=="c6"				(set "CROP_VAL=")
+if /i "%4"=="43"			(set "CROP_VAL=zscale=w=720:h=540:filter=spline36")
+if /i "%4"=="169"			(set "CROP_VAL=zscale=w=960:h=540:filter=spline36")
+if /i "%4"=="696"			(set "CROP_VAL=crop=1920:696:0:192")
+if /i "%4"=="752"			(set "CROP_VAL=crop=1920:752:0:164")
+if /i "%4"=="768"			(set "CROP_VAL=crop=1920:768:0:156")
+if /i "%4"=="800"			(set "CROP_VAL=crop=1920:800:0:140")
+if /i "%4"=="804"			(set "CROP_VAL=crop=1920:804:0:138")
+if /i "%4"=="808"			(set "CROP_VAL=crop=1920:808:0:136")
+if /i "%4"=="812"			(set "CROP_VAL=crop=1920:812:0:134")
+if /i "%4"=="816"			(set "CROP_VAL=crop=1920:816:0:132")
+if /i "%4"=="872"			(set "CROP_VAL=crop=1920:872:0:104")
+if /i "%4"=="920"			(set "CROP_VAL=crop=1920:920:0:80")
+if /i "%4"=="960"			(set "CROP_VAL=crop=1920:960:0:60")
+if /i "%4"=="1012"			(set "CROP_VAL=crop=1920:1012:0:34")
+if /i "%4"=="1024"			(set "CROP_VAL=crop=1920:1024:0:28")
+if /i "%4"=="1036"			(set "CROP_VAL=crop=1920:1036:0:22")
+if /i "%4"=="1040"			(set "CROP_VAL=crop=1920:1040:0:20")
+if /i "%4"=="720"			(set "CROP_VAL=zscale=w=1280:h=-1:filter=spline36")
+if /i "%4"=="720p"			(set "CROP_VAL=zscale=w=-2:h=720:filter=spline36")
+if /i "%4"=="720f"			(set "CROP_VAL=zscale=w=1280:h=720:filter=spline36")
+if /i "%4"=="1080"			(set "CROP_VAL=zscale=w=1920:h=-1:filter=spline36")
+if /i "%4"=="1080p"			(set "CROP_VAL=zscale=w=-2:h=1080:filter=spline36")
+if /i "%4"=="1080f"			(set "CROP_VAL=zscale=w=1920:h=1080:filter=spline36")
+if /i "%4"=="2160"			(set "CROP_VAL=zscale=w=3840:h=-1:filter=spline36")
+if /i "%4"=="2160p"			(set "CROP_VAL=zscale=w=-2:h=2160:filter=spline36")
+if /i "%4"=="2160f"			(set "CROP_VAL=zscale=w=3840:h=2160:filter=spline36")
+if /i "%4"=="1440"			(set "CROP_VAL=crop=1440:1080:240:0")
+if /i "%4"=="1440f"			(set "CROP_VAL=zscale=w=1440:h=1080:filter=spline36")
+if /i "%4"=="1348"			(set "CROP_VAL=crop=1348:1080:286:0")
+if /i "%4"=="1408"			(set "CROP_VAL=crop=1408:1080:256:0")
+if /i "%4"=="1420"			(set "CROP_VAL=crop=1420:1080:250:0")
+if /i "%4"=="1480"			(set "CROP_VAL=crop=1480:1080:220:0")
+if /i "%4"=="1500"			(set "CROP_VAL=crop=1500:1080:210:0")
+if /i "%4"=="1620"			(set "CROP_VAL=crop=1620:1080:150:0")
+if /i "%4"=="1764"			(set "CROP_VAL=crop=1764:1080:78:0")
+if /i "%4"=="1772"			(set "CROP_VAL=crop=1772:1080:74:0")
+if /i "%4"=="1780"			(set "CROP_VAL=crop=1780:1080:70:0")
+if /i "%4"=="1788"			(set "CROP_VAL=crop=1788:1080:66:0")
+if /i "%4"=="1792"			(set "CROP_VAL=crop=1792:1080:64:0")
+if /i "%4"=="1800"			(set "CROP_VAL=crop=1800:1080:60:0")
+if /i "%4"=="h464"			(set "CROP_VAL=crop=1280:464:0:128")
+if /i "%4"=="h536"			(set "CROP_VAL=crop=1280:536:0:92")
+if /i "%4"=="h540"			(set "CROP_VAL=crop=1280:540:0:90")
+if /i "%4"=="h544"			(set "CROP_VAL=crop=1280:544:0:88")
+if /i "%4"=="h580"			(set "CROP_VAL=crop=1280:580:0:70")
+if /i "%4"=="h640"			(set "CROP_VAL=crop=1280:640:0:40")
+if /i "%4"=="h692"			(set "CROP_VAL=crop=1280:692:0:14")
+if /i "%4"=="h960"			(set "CROP_VAL=crop=960:720:160:0")
+if /i "%4"=="h988"			(set "CROP_VAL=crop=988:720:146:0")
+if /i "%4"=="h1080"			(set "CROP_VAL=crop=1080:720:100:0")
+if /i "%4"=="h1196"			(set "CROP_VAL=crop=1196:720:42:0")
+if /i "%4"=="c1"			(set "CROP_VAL=")
+if /i "%4"=="c2"			(set "CROP_VAL=")
+if /i "%4"=="c3"			(set "CROP_VAL=")
+if /i "%4"=="c4"			(set "CROP_VAL=")
+if /i "%4"=="c5"			(set "CROP_VAL=")
+if /i "%4"=="c6"			(set "CROP_VAL=")
 exit /b
 
 :SETFILTER
 set "FILTER="
-if "%5"=="none"				(set "FILTER=")
-if "%5"=="text"				(set "FILTER=drawtext=text='Hallo Welt':font='Arial':fontsize=24:fontcolor=white:x=100:y=100")
-if "%5"=="reverb"			(set "FILTER=afftdn=nr=97:nt=0")
-if "%5"=="deblock"			(set "FILTER=hqdn3d=3:3:6:6")
-if "%5"=="edgelevel"		(set "FILTER=unsharp=5:5:0.5")
-if "%5"=="smooth"			(set "FILTER=avgblur=sizeX=3:sizeY=3")
-if "%5"=="smooth31"			(set "FILTER=avgblur=sizeX=31:sizeY=31")
-if "%5"=="smooth63"			(set "FILTER=avgblur=sizeX=63:sizeY=63")
-if "%5"=="nlmeans"			(set "FILTER=nlmeans=s=1.5:p=7:r=15")
-if "%5"=="gauss"			(set "FILTER=gblur=sigma=1")
-if "%5"=="gauss5"			(set "FILTER=gblur=sigma=5")
-if "%5"=="median"			(set "FILTER=median=radius=1:radiusV=1:planes=7")
-if "%5"=="largemedian"		(set "FILTER=median=radius=2:radiusV=2:planes=7")
-if "%5"=="sharp"			(set "FILTER=cas=strength=0.5")
-if "%5"=="denoise"			(set "FILTER=atadenoise=0.05:0.05:0.3")
-if "%5"=="denoisehq"		(set "FILTER=dctdnoiz=s=4.5,atadenoise=0.05:0.05:0.3")
-if "%5"=="artifact"			(set "FILTER=deblock=filter=weak")
-if "%5"=="artifacthq"		(set "FILTER=deblock=filter=strong")
-if "%5"=="superres"			(set "FILTER=scale=2*iw:2*ih:flags=lanczos")
-if "%5"=="superreshq"		(set "FILTER=scale=2*iw:2*ih:flags=spline")
-if "%5"=="log"				(set "FILTER=")
-if "%5"=="ushrp"			(set "FILTER=scale=2*iw:2*ih:flags=lanczos,unsharp=5:5:1.0")
-if "%5"=="ushrpdenoise"		(set "FILTER=scale=2*iw:2*ih:flags=lanczos,unsharp=5:5:1.0,atadenoise=0.05:0.05:0.3")
-if "%5"=="ushrpdenoisehq"	(set "FILTER=scale=2*iw:2*ih:flags=lanczos,unsharp=5:5:1.0,dctdnoiz=s=4.5,atadenoise=0.05:0.05:0.3")
-if "%5"=="ushrpartifact"	(set "FILTER=scale=2*iw:2*ih:flags=lanczos,unsharp=5:5:1.0,deblock=filter=weak")
-if "%5"=="ushrpartifacthq"	(set "FILTER=scale=2*iw:2*ih:flags=lanczos,unsharp=5:5:1.0,deblock=filter=strong")
-if "%5"=="f1"				(set "FILTER=")
-if "%5"=="f2"				(set "FILTER=")
-if "%5"=="f3"				(set "FILTER=")
-if "%5"=="f4"				(set "FILTER=")
-if "%5"=="f5"				(set "FILTER=")
-if "%5"=="f6"				(set "FILTER=")
+if /i "%5"=="none"			(set "FILTER=")
+if /i "%5"=="text"			(set "FILTER=drawtext=text='Hallo Welt':font='Arial':fontsize=24:fontcolor=white:x=100:y=100")
+if /i "%5"=="reverb"			(set "FILTER=afftdn=nr=97:nt=0")
+if /i "%5"=="deblock"			(set "FILTER=hqdn3d=3:3:6:6")
+if /i "%5"=="edgelevel"		(set "FILTER=unsharp=5:5:0.5")
+if /i "%5"=="smooth"			(set "FILTER=avgblur=sizeX=3:sizeY=3")
+if /i "%5"=="smooth31"			(set "FILTER=avgblur=sizeX=31:sizeY=31")
+if /i "%5"=="smooth63"			(set "FILTER=avgblur=sizeX=63:sizeY=63")
+if /i "%5"=="nlmeans"			(set "FILTER=nlmeans=s=1.5:p=7:r=15")
+if /i "%5"=="gauss"			(set "FILTER=gblur=sigma=1")
+if /i "%5"=="gauss5"			(set "FILTER=gblur=sigma=5")
+if /i "%5"=="median"			(set "FILTER=median=radius=1:radiusV=1:planes=7")
+if /i "%5"=="largemedian"		(set "FILTER=median=radius=2:radiusV=2:planes=7")
+if /i "%5"=="sharp"			(set "FILTER=cas=strength=0.5")
+if /i "%5"=="denoise"			(set "FILTER=atadenoise=0.05:0.05:0.3")
+if /i "%5"=="denoisehq"		(set "FILTER=dctdnoiz=s=4.5,atadenoise=0.05:0.05:0.3")
+if /i "%5"=="artifact"			(set "FILTER=deblock=filter=weak")
+if /i "%5"=="artifacthq"		(set "FILTER=deblock=filter=strong")
+if /i "%5"=="superres"			(set "FILTER=scale=2*iw:2*ih:flags=lanczos")
+if /i "%5"=="superreshq"		(set "FILTER=scale=2*iw:2*ih:flags=spline")
+if /i "%5"=="log"			(set "FILTER=")
+if /i "%5"=="ushrp"			(set "FILTER=scale=2*iw:2*ih:flags=lanczos,unsharp=5:5:1.0")
+if /i "%5"=="ushrpdenoise"		(set "FILTER=scale=2*iw:2*ih:flags=lanczos,unsharp=5:5:1.0,atadenoise=0.05:0.05:0.3")
+if /i "%5"=="ushrpdenoisehq"		(set "FILTER=scale=2*iw:2*ih:flags=lanczos,unsharp=5:5:1.0,dctdnoiz=s=4.5,atadenoise=0.05:0.05:0.3")
+if /i "%5"=="ushrpartifact"		(set "FILTER=scale=2*iw:2*ih:flags=lanczos,unsharp=5:5:1.0,deblock=filter=weak")
+if /i "%5"=="ushrpartifacthq"		(set "FILTER=scale=2*iw:2*ih:flags=lanczos,unsharp=5:5:1.0,deblock=filter=strong")
+if /i "%5"=="f1"			(set "FILTER=")
+if /i "%5"=="f2"			(set "FILTER=")
+if /i "%5"=="f3"			(set "FILTER=")
+if /i "%5"=="f4"			(set "FILTER=")
+if /i "%5"=="f5"			(set "FILTER=")
+if /i "%5"=="f6"			(set "FILTER=")
 exit /b
 
 :SETMODE
 set "MODE="
-if "%6"=="none"				(set "MODE=")
-if "%6"=="deint"			(set "MODE=bwdif=mode=send_frame:parity=auto:deint=all")
-if "%6"=="yadif"			(set "MODE=yadif=0:-1:0")
-if "%6"=="yadifbob"			(set "MODE=yadif=1:-1:0")
-if "%6"=="double"			(set "MODE=minterpolate=fps=60")
-if "%6"=="23fps"			(set "MODE=fps=23.976")
-if "%6"=="25fps"			(set "MODE=fps=25")
-if "%6"=="30fps"			(set "MODE=fps=30")
-if "%6"=="60fps"			(set "MODE=fps=60")
-if "%6"=="29fps"			(set "MODE=fps=29.97")
-if "%6"=="59fps"			(set "MODE=fps=59.94")
-if "%6"=="tweak"			(set "MODE=eq=brightness=0.0:contrast=1.0:gamma=1.0:saturation=1.0:hue=0.0")
-if "%6"=="brighter"			(set "MODE=eq=brightness=0.03")
-if "%6"=="darker"			(set "MODE=eq=brightness=-0.03")
-if "%6"=="lighter"			(set "MODE=eq=brightness=0.03")
-if "%6"=="vintage"			(set "MODE=curves=vintage")
-if "%6"=="linear"			(set "MODE=curves=g=0/0.5/1:r=0/0.5/1:b=0/0.5/1")
-if "%6"=="HDRtoSDR"			(set "MODE=zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=bt2390:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
-if "%6"=="HDRtoSDRR"		(set "MODE=zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=reinhard:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
-if "%6"=="HDRtoSDRM"		(set "MODE=zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
-if "%6"=="HDRtoSDRH"		(set "MODE=zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
-if "%6"=="dv"				(set "MODE=libplacebo=tonemapping=bt2390")
-if "%6"=="dolby-vision"		(set "MODE=libplacebo=tonemapping=bt2390")
+if /i "%6"=="none"			(set "MODE=")
+if /i "%6"=="deint"			(set "MODE=bwdif=mode=send_frame:parity=auto:deint=all")
+if /i "%6"=="yadif"			(set "MODE=yadif=0:-1:0")
+if /i "%6"=="yadifbob"			(set "MODE=yadif=1:-1:0")
+if /i "%6"=="double"			(set "MODE=minterpolate=fps=60")
+if /i "%6"=="23fps"			(set "MODE=fps=23.976")
+if /i "%6"=="25fps"			(set "MODE=fps=25")
+if /i "%6"=="30fps"			(set "MODE=fps=30")
+if /i "%6"=="60fps"			(set "MODE=fps=60")
+if /i "%6"=="29fps"			(set "MODE=fps=29.97")
+if /i "%6"=="59fps"			(set "MODE=fps=59.94")
+if /i "%6"=="tweak"			(set "MODE=eq=brightness=0.0:contrast=1.0:gamma=1.0:saturation=1.0:hue=0.0")
+if /i "%6"=="brighter"			(set "MODE=eq=brightness=0.03")
+if /i "%6"=="darker"			(set "MODE=eq=brightness=-0.03")
+if /i "%6"=="lighter"			(set "MODE=eq=brightness=0.03")
+if /i "%6"=="vintage"			(set "MODE=curves=vintage")
+if /i "%6"=="linear"			(set "MODE=curves=g=0/0.5/1:r=0/0.5/1:b=0/0.5/1")
+if /i "%6"=="HDRtoSDR"			(set "MODE=zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=bt2390:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
+if /i "%6"=="HDRtoSDRR"		(set "MODE=zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=reinhard:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
+if /i "%6"=="HDRtoSDRM"		(set "MODE=zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
+if /i "%6"=="HDRtoSDRH"		(set "MODE=zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
+if /i "%6"=="dv"			(set "MODE=libplacebo=tonemapping=bt2390")
+if /i "%6"=="dolby-vision"		(set "MODE=libplacebo=tonemapping=bt2390")
 exit /b
 
 :SETDECODER
 set "DECODER=-hwaccel auto"
-if "%7"=="def"				(set "DECODER=-hwaccel auto")
-if "%7"=="cuda"				(set "DECODER=-hwaccel cuda -hwaccel_output_format cuda")
-if "%7"=="cuvid"			(set "DECODER=-hwaccel cuvid")
-if "%7"=="vp8"				(set "DECODER=-hwaccel cuvid -c:v vp8_cuvid")
-if "%7"=="vp9"				(set "DECODER=-hwaccel cuvid -c:v vp9_cuvid")
-if "%7"=="vpx"				(set "DECODER=-hwaccel cuvid -c:v libvpx")
-if "%7"=="sw"				(set "DECODER=")
-if "%7"=="mpeg2"			(set "DECODER=-hwaccel cuvid -c:v mpeg2_cuvid -deint adaptive")
-if "%7"=="auto"				(set "DECODER=-hwaccel auto")
+if /i "%7"=="def"			(set "DECODER=-hwaccel auto")
+if /i "%7"=="cuda"			(set "DECODER=-hwaccel cuda -hwaccel_output_format cuda")
+if /i "%7"=="cuvid"			(set "DECODER=-hwaccel cuvid")
+if /i "%7"=="vp8"			(set "DECODER=-hwaccel cuvid -c:v vp8_cuvid")
+if /i "%7"=="vp9"			(set "DECODER=-hwaccel cuvid -c:v vp9_cuvid")
+if /i "%7"=="vpx"			(set "DECODER=-hwaccel cuvid -c:v libvpx")
+if /i "%7"=="sw"			(set "DECODER=")
+if /i "%7"=="mpeg2"			(set "DECODER=-hwaccel cuvid -c:v mpeg2_cuvid -deint adaptive")
+if /i "%7"=="auto"			(set "DECODER=-hwaccel auto")
 exit /b
 
 :SETCHKENC
 set "CHECK_ENCODED=1"
-if "%8"=="def"     (set "CHECK_ENCODED=1")
-if "%8"=="true"    (set "CHECK_ENCODED=1")
-if "%8"=="false"   (set "CHECK_ENCODED=0")
+if /i "%8"=="def"     (set "CHECK_ENCODED=1")
+if /i "%8"=="true"    (set "CHECK_ENCODED=1")
+if /i "%8"=="false"   (set "CHECK_ENCODED=0")
 exit /b
 
 :CHECK_AUDIO_STREAMS
@@ -306,17 +306,12 @@ exit /b
 :MAIN
 call :ENSURE_DIR "_Converted"
 if exist "_Converted\*.part.mkv" del /Q "_Converted\*.part.mkv" >nul 2>&1
-set "FOUND=0"
 for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not exist "_Converted\%%~nI.mkv" (
 	echo %ESC%[101;93m %%I %ESC%[0m
 
-	set "FOUND=1"
 	set "FILENAME=%%~nI"
 	set "SKIP_FILE="
 	set "TARGET_DIR="
-	set "AUTO_RES_W="
-	set "AUTO_RES_W="
-	set "AUTO_RES_H="
 	set "PROBE_REASON="
 	set "SRC_CODEC="
 	set "VIDEO_MATCH="
@@ -753,8 +748,8 @@ exit /b
 setlocal
 set "S=" & set "E="
 set "PROBE_OK=0"
-set "NVEnc_CropRect="
-set "NVEnc_Reject="
+set "PROBE_CROP_RECT="
+set "PROBE_REJECT="
 set "PS_SCRIPT=%TEMP%\probe_temp_%RANDOM%.ps1"
 set "PS_SET_FILE=%TEMP%\probe_set_vars_%RANDOM%.cmd"
 set "PS_STATUS_FILE=%TEMP%\probe_status_output_%RANDOM%.tmp"
@@ -773,7 +768,7 @@ powershell -NoProfile -Command ^
   "$end = $start + %E% - 1;" ^
   "$lines[$start..$end] | Out-File -FilePath '%PS_SCRIPT%' -Encoding utf8 -Force"
 
-powershell.exe -executionpolicy bypass -file "%PS_SCRIPT%" "%~1" -SetFile "%PS_SET_FILE%" -StatusFile "%PS_STATUS_FILE%"
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%PS_SCRIPT%" "%~1" -SetFile "%PS_SET_FILE%" -StatusFile "%PS_STATUS_FILE%"
 
 set "RC=%ERRORLEVEL%"
 
@@ -784,12 +779,12 @@ if exist "%PS_SET_FILE%" del /F "%PS_SET_FILE%"
 if exist "%PS_STATUS_FILE%" del /F "%PS_STATUS_FILE%"
 
 if "%RC%"=="0" goto :PROBE_OK
-if "%RC%"=="8" if defined NVEnc_CropRect goto :PROBE_OK
+if "%RC%"=="8" if defined PROBE_CROP_RECT goto :PROBE_OK
 
-endlocal & set "PROBE_REASON=%NVEnc_Reject%" & exit /b 1
+endlocal & set "PROBE_REASON=%PROBE_REJECT%" & exit /b 1
 
 :PROBE_OK
-set "TEMP_RECT=%NVEnc_CropRect%"
+set "TEMP_RECT=%PROBE_CROP_RECT%"
 endlocal & (
 	set "AUTO_RECT=%TEMP_RECT%"
 	set "PROBE_OK=1"
@@ -935,7 +930,7 @@ function Get-Median {
 }
 function Set-Reject ($Reason) {
 	Write-Status "REJECTED: $Reason"
-	"SET NVEnc_Reject=$Reason" | Out-File -Encoding ASCII $SetFile
+	"SET PROBE_REJECT=$Reason" | Out-File -Encoding ASCII $SetFile
 	exit 8
 }
 $StandardResolutions = @{
@@ -1027,7 +1022,9 @@ if ($ExitCode -eq 0) {
 			}
 		}
 	}
-	if ($CropResults.Count -eq 0) { $ExitCode = 4 }
+	if ($CropResults.Count -eq 0) {
+		Set-Reject "no cropdetect result at probe positions"
+	}
 }
 if ($ExitCode -eq 0) {
 	$W = Get-Median $CropResults.W
@@ -1041,7 +1038,7 @@ if ($ExitCode -eq 0) {
 	$TotalV = $CropT + $CropB
 	$TotalH = $CropL + $CropR
 	if ($TotalV -le 4 -and $TotalH -le 10) {
-		"SET NVEnc_CropRect=${OrigWidth}:${OrigHeight}:0:0" | Out-File -Encoding ASCII $SetFile
+		"SET PROBE_CROP_RECT=${OrigWidth}:${OrigHeight}:0:0" | Out-File -Encoding ASCII $SetFile
 		exit 0
 	}
 	if ($TotalV -gt 4 -and $TotalH -gt 10) {
@@ -1071,7 +1068,7 @@ if ($ExitCode -eq 0) {
 			$RejectReason = "no standard pillarbox width (measured ${MeasuredW}px, tolerance -${SnapOver}/+${SnapUnder})"
 		} else {
 			$Side = [int](($OrigWidth - $BestW) / 2)
-			"SET NVEnc_CropRect=${BestW}:${OrigHeight}:${Side}:0" | Out-File -Encoding ASCII $SetFile
+			"SET PROBE_CROP_RECT=${BestW}:${OrigHeight}:${Side}:0" | Out-File -Encoding ASCII $SetFile
 			exit 0
 		}
 	} else {
@@ -1087,7 +1084,7 @@ if ($ExitCode -eq 0) {
 			} else {
 				$TargetH = [int]$Best.Value.Res.Split('x')[1]
 				$Top = [int](($OrigHeight - $TargetH) / 2)
-				"SET NVEnc_CropRect=${OrigWidth}:${TargetH}:0:${Top}" | Out-File -Encoding ASCII $SetFile
+				"SET PROBE_CROP_RECT=${OrigWidth}:${TargetH}:0:${Top}" | Out-File -Encoding ASCII $SetFile
 				exit 0
 			}
 		}

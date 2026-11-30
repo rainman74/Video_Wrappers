@@ -102,6 +102,7 @@ ffmpeg_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chk
 | `1080` | 1920x-2 (Breite fix) |
 | `1080p` | -2x1080 (Höhe fix) |
 | `1080f` | 1920x1080 (fest) |
+| `1440f` | 1440x1080 (Skalierung der vollen Bildfläche, spline36 — wie NVEncC `--output-res`) |
 | `2160` | 3840x-2 (Breite fix) |
 | `2160p` | -2x2160 (Höhe fix) |
 | `2160f` | 3840x2160 (fest) |
@@ -109,13 +110,15 @@ ffmpeg_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chk
 | `169` | 960x540 (16:9-Ausgabe, spline36) |
 
 **Letterbox-Standards (1920x1080 Basis mit horizontalem Crop):**
-`1348`, `1408`, `1420`, `1440`, `1440f`, `1480`, `1500`, `1620`, `1764`, `1772`, `1780`, `1788`, `1792`, `1800`
+`1348`, `1408`, `1420`, `1440`, `1480`, `1500`, `1620`, `1764`, `1772`, `1780`, `1788`, `1792`, `1800`
 
 **720p-Basis (1280x720 Quellen):**
 - Vertikaler Crop: `h464`, `h536`, `h540`, `h544`, `h580`, `h640`, `h692`
 - Pillarbox (seitlicher Crop → 720er Ausgabe): `h960`, `h988`, `h1080`, `h1196`
 
 **Aliase (alle = kein Crop):** `c1`, `c2`, `c3`, `c4`, `c5`, `c6`
+
+**Case-insensitiv:** Alle Token (`encoder`, `audio`, `quality`, `crop`, `filter`, `mode`, `decoder`, `chkenc`) werden ohne Beachtung der Groß-/Kleinschreibung erkannt (`HEVC` = `hevc`, `1080P` = `1080p`, wie NVEncC).
 
 #### filter (Position 5)
 | Wert | Effekt |
