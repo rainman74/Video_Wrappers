@@ -861,29 +861,26 @@ set "LINE=!LEFT!["
 set FIRST=1
 set WRAP=115
 
-REM Tokenliste an Leerzeichen splitten (nicht an "=", sonst wird z.B.
-REM "seek=<hh:mm:ss.ms>" zerlegt - der FOR-Befehl behandelt "=" als Trenner).
-set "REST=!%TOKVAR%!"
-:PRINT_TOK_LOOP
-if not defined REST goto :PRINT_TOK_DONE
-for /f "tokens=1,* delims= " %%A in ("!REST!") do (
-    set "TOKTXT=%%A"
-    set "REST=%%B"
+if /i "%TOKVAR%"=="TOK_SEEK" (
+	echo !LEFT![!TOK_SEEK!]
+	endlocal & exit /b
 )
-if "!FIRST!"=="1" (
-    set FIRST=0
-    set "LINE=!LINE!!TOKTXT!"
-) else (
-    set "TEST=!LINE!|!TOKTXT!"
-    if not "!TEST:~0,%WRAP%!"=="!TEST!" (
-        echo !LINE!]
-        set "LINE=!INDENT! [!TOKTXT!"
-    ) else (
-        set "LINE=!LINE!|!TOKTXT!"
-    )
+
+for %%T in (!%TOKVAR%!) do (
+	if "!FIRST!"=="1" (
+		set FIRST=0
+		set "LINE=!LINE!%%T"
+	) else (
+		set "TEST=!LINE!|%%T"
+		if not "!TEST:~0,%WRAP%!"=="!TEST!" (
+			echo !LINE!]
+			set "LINE=!INDENT! [%%T"
+		) else (
+			set "LINE=!LINE!|%%T"
+		)
+	)
 )
-goto :PRINT_TOK_LOOP
-:PRINT_TOK_DONE
+
 echo !LINE!]
 endlocal & exit /b
 
