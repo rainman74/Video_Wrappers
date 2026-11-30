@@ -12,6 +12,12 @@ set "EDIT_TAGS=1"
 set "DEBUG=0"
 if "%DEBUG%"=="1" (set "DBG=call :DEBUG") else (set "DBG=call :NOP")
 
+set "SEEK_ARG=%~9"
+if /i "!SEEK_ARG!"=="seek" (
+	call :GET_ARG10 %*
+	set "SEEK_ARG=seek=!ARG10!"
+)
+
 call :VALIDATE-PARAMS %*
 if "!PARAM_ERR!"=="1" goto :END
 
@@ -29,6 +35,9 @@ if defined DECODER set "DECODER_PARAM=!DECODER!"
 set "REQ_Q=%3"
 set "CROP_PARAM=%4"
 if "!REQ_Q!"=="" set "REQ_Q=def"
+
+set "SEEK_PARAM="
+if /i "!SEEK_ARG:~0,5!"=="seek=" set "SEEK_PARAM=-ss !SEEK_ARG:~5!"
 
 call :MAIN
 goto :END
@@ -396,7 +405,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
 		powershell -command "write-output ('file:///' + (get-item '%%~dpI').FullName.Replace('\', '/') -replace [char]34, [char]7 -replace ' ', '%%20' -replace '#', '%%23' -replace [char]39, '%%27' -replace '!', '%%21' -replace '\(', '%%28' -replace '\)', '%%29')"
 		endlocal
 		if "!IS_AVS!"=="0" mediainfo --Inform="General;%%Duration/String2%% - %%FileSize/String4%%" "%%I"
-		ffmpeg.exe -y -hide_banner -loglevel error -stats -i "%%I" -map 0:v -map 0:a? -map 0:s? -map 0:t? -map_chapters 0 -c:v copy -c:s copy -c:t copy !FF_AUDIO_ARGS! "_Converted\%%~nI.part.mkv"
+		ffmpeg.exe -y -hide_banner -loglevel error -stats !SEEK_PARAM! -i "%%I" -map 0:v -map 0:a? -map 0:s? -map 0:t? -map_chapters 0 -c:v copy -c:s copy -c:t copy !FF_AUDIO_ARGS! "_Converted\%%~nI.part.mkv"
 		set "RC=!ERRORLEVEL!"
 		if not "!RC!"=="0" (
 			if exist "_Converted\%%~nI.part.mkv" del /Q "_Converted\%%~nI.part.mkv" >nul 2>&1
@@ -513,7 +522,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
 		if not defined SKIP_FILE (
             set "DEC_PARAM=!DECODER_PARAM!"
             if "!IS_AVS!"=="1" set "DEC_PARAM="
-            ffmpeg %FF_FLAGS% !DEC_PARAM! -i "%%I" -map 0:v:0 -map 0:a? -map 0:s? -c:v %ENCODER% -profile:v %PROFILE% -level:v auto -rc:v vbr -cq:v !QUALITY! !PRESET! -multipass:v fullres -spatial-aq:v 1 -temporal-aq:v 1 -aq-strength:v 10 -rc-lookahead:v 24 !TUNING! !B_REF! !VF_PARAM! !AUDIO_ARGS! -c:s copy -map_metadata 0 -map_chapters 0 "_Converted\%%~nI.part.mkv"
+            ffmpeg %FF_FLAGS% !DEC_PARAM! !SEEK_PARAM! -i "%%I" -map 0:v:0 -map 0:a? -map 0:s? -c:v %ENCODER% -profile:v %PROFILE% -level:v auto -rc:v vbr -cq:v !QUALITY! !PRESET! -multipass:v fullres -spatial-aq:v 1 -temporal-aq:v 1 -aq-strength:v 10 -rc-lookahead:v 24 !TUNING! !B_REF! !VF_PARAM! !AUDIO_ARGS! -c:s copy -map_metadata 0 -map_chapters 0 "_Converted\%%~nI.part.mkv"
 			set "RC=!ERRORLEVEL!"
 			if not "!RC!"=="0" (
 				if exist "_Converted\%%~nI.part.mkv" del /Q "_Converted\%%~nI.part.mkv" >nul 2>&1
@@ -557,6 +566,18 @@ call :VALIDATE_ONE "%6" TOK_MODE    mode    6
 call :VALIDATE_ONE "%7" TOK_DECODER decoder 7
 call :VALIDATE_ONE "%8" TOK_CHKENC  chkenc  8
 
+if defined SEEK_ARG (
+	set "SEEK_ARG_OK=0"
+	if /i "!SEEK_ARG!"=="seek" set "SEEK_ARG_OK=1"
+	if /i "!SEEK_ARG:~0,5!"=="seek=" set "SEEK_ARG_OK=1"
+	if "!SEEK_ARG_OK!"=="1" (
+		call :VALIDATE_SEEK "!SEEK_ARG!"
+	) else (
+		set "ERR_MSG=Invalid argument '!SEEK_ARG!' at position 9. Use seek=<hh:mm:ss.ms>, e.g. seek=00:00:30.989"
+		goto :PARAM_ERROR
+	)
+)
+
 exit /b
 
 :VALIDATE_ONE
@@ -568,6 +589,40 @@ if "!VALID!"=="0" (
 	set "PARAM_ERR=1"
 	echo %ESC%[91mERROR: !ERR_MSG!%ESC%[0m
 )
+exit /b
+
+:VALIDATE_SEEK
+set "SEEK_RAW=%~1"
+set "SEEK_VAL=!SEEK_RAW:~5!"
+if not defined SEEK_VAL (
+	set "ERR_MSG=Missing value for seek at position 9. Use seek=<hh:mm:ss.ms>, e.g. seek=00:00:30.989"
+	goto :PARAM_ERROR
+)
+set "SEEK_CHECK=ERR"
+for /f "usebackq delims=" %%S in (`powershell -NoProfile -Command "if ('!SEEK_VAL!' -match '^(?:[0-9]+:)?(?:[0-9]+:)?[0-9]+(?:\.[0-9]+)?$') { 'OK' } else { 'ERR' }"`) do set "SEEK_CHECK=%%S"
+if not "!SEEK_CHECK!"=="OK" (
+	set "ERR_MSG=Invalid seek value '%~1' at position 9. Use seek=<hh:mm:ss.ms>, e.g. seek=00:00:30.989"
+	goto :PARAM_ERROR
+)
+exit /b
+
+:GET_ARG10
+set "ARG10="
+shift
+shift
+shift
+shift
+shift
+shift
+shift
+shift
+shift
+set "ARG10=%~1"
+exit /b
+
+:PARAM_ERROR
+set "PARAM_ERR=1"
+echo %ESC%[91mERROR: !ERR_MSG!%ESC%[0m
 exit /b
 
 :EDIT_TAGS
@@ -815,6 +870,10 @@ set "INDENT=!SPACES:~0,%PAD1%!"
 set "LINE=!LEFT!["
 set FIRST=1
 set WRAP=115
+if /i "%TOKVAR%"=="TOK_SEEK" (
+	echo !LEFT![!TOK_SEEK!]
+	endlocal & exit /b
+)
 
 for %%T in (!%TOKVAR%!) do (
 	if "!FIRST!"=="1" (
@@ -837,9 +896,10 @@ endlocal & exit /b
 :USAGE
 setlocal EnableDelayedExpansion
 cls
-set "USAGE_PARAMS=^<encoder^> [audio=ac3] [quality=26] [crop=none] [filter=none] [mode=none] [decoder=auto] [chkenc=true]"
+set "USAGE_PARAMS=^<encoder^> [audio=ac3] [quality=26] [crop=none] [filter=none] [mode=none] [decoder=auto] [chkenc=true] [seek=^<hh:mm:ss.ms^>]"
 set "EXAMPLE_PARAMS=hevc ac3 auto auto none none auto false"
 set "EXAMPLE_PARAMS2=hevc ac3 auto none gauss deint"
+set "EXAMPLE_PARAMS3=hevc ac3 auto auto none none auto false seek=00:00:30.989"
 if defined CALLER_NAME (
     set "COMMAND=%CALLER_NAME%"
 ) else (
@@ -855,6 +915,7 @@ call :PRINT_TOK "filter"  "(def=none)"  TOK_FILTER
 call :PRINT_TOK "mode"    "(def=none)"  TOK_MODE
 call :PRINT_TOK "decoder" "(def=auto)"  TOK_DECODER
 call :PRINT_TOK "chkenc"  "(def=true)"  TOK_CHKENC
+call :PRINT_TOK "seek"    "(optional)"  TOK_SEEK
 echo.
 echo Example: %COMMAND% ^| %UL%encoder%NO% ^| %UL%audio%NO%   ^| %UL%quality%NO% ^| %UL%crop%NO%    ^| %UL%filter%NO%  ^| %UL%mode%NO%    ^| %UL%decoder%NO% ^| %UL%chkenc%NO%  ^|
 echo Example: %COMMAND% ^| hevc    ^| ac3     ^|         ^|         ^|         ^|         ^|         ^|         ^|
@@ -865,6 +926,7 @@ echo Example: %COMMAND% ^| hevc    ^| copy    ^| def     ^| none    ^| none    ^
 echo.
 echo Example: %COMMAND% %EXAMPLE_PARAMS%
 echo Example: %COMMAND% %EXAMPLE_PARAMS2%
+echo Example: %COMMAND% %EXAMPLE_PARAMS3%
 echo.
 endlocal
 goto :END
@@ -884,6 +946,7 @@ set "TOK_FILTER=none text reverb deblock edgelevel smooth smooth31 smooth63 nlme
 set "TOK_MODE=none deint yadif yadifbob double 23fps 25fps 30fps 60fps 29fps 59fps tweak brighter darker lighter vintage linear HDRtoSDR HDRtoSDRR HDRtoSDRM HDRtoSDRH dv dolby-vision"
 set "TOK_DECODER=def cuda cuvid vp8 vp9 vpx sw mpeg2 auto"
 set "TOK_CHKENC=def true false"
+set "TOK_SEEK=seek=<hh:mm:ss.ms>"
 exit /b
 
 :NOP

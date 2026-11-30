@@ -36,7 +36,7 @@ Im Arbeitsverzeichnis werden `*.mkv`, `*.mp4`, `*.mpg`, `*.mov`, `*.avi`, `*.web
 ## Aufruf
 
 ```
-ffmpeg_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chkenc]
+ffmpeg_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chkenc] [seek=<hh:mm:ss.ms>]
 ```
 
 | Pos | Parameter | Default | Beschreibung |
@@ -49,6 +49,7 @@ ffmpeg_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chk
 | 6 | **mode** | `none` | Spezialmodi (Deinterlace, FPS, HDR→SDR, Dolby Vision) |
 | 7 | **decoder** | `auto` | Hardware- oder Software-Decoder |
 | 8 | **chkenc** | `true` | Bereits kodierte Dateien erkennen |
+| 9 | **seek** | — | Optionaler Startzeitpunkt (`seek=<hh:mm:ss.ms>`) |
 
 ### Parameter-Details
 
@@ -198,11 +199,23 @@ ffmpeg_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chk
 | `def` / `true` (default) | Prüft, ob Quelle bereits im Zielcodec vorliegt → überspringt Neukodierung; weichen Audiospuren ab, werden nur diese per FFmpeg neu encodiert (Video-Copy) |
 | `false` | Immer neu kodieren |
 
+#### seek (Position 9, optional)
+
+| Wert | Verhalten |
+|------|-----------|
+| `seek=<hh:mm:ss.ms>` | Startet die Konvertierung erst ab dieser Position (`-ss` vor dem Input). Format `[hh:]mm:ss[.ms]`, z. B. `seek=00:00:30.989`. Gilt für den Video-Encode **und** den Audio-Reencode-Pfad (Video-Copy). |
+
+Beispiele:
+
+```
+ffmpeg_wrapper hevc ac3 auto auto none none hw false seek=00:00:30.989
+ffmpeg_wrapper hevc ac3 def 1080 gauss deint sw true seek=00:01:00
+```
 ## Auto-Crop im Detail
 
 Der Auto-Crop (`crop=auto`) funktioniert folgendermaßen:
 
-1. **Probe**: `ffmpeg cropdetect` wird an 3 Zeitpunkten ausgeführt (00:02:00, 00:10:00, 00:20:00)
+1. **Probe**: `ffmpeg cropdetect` wird an 3 relativen Zeitpunkten ausgeführt (15 %, 45 %, 75 % der Laufzeit; min. 0,2 s, Fallback 0,2/0,6/1,0 s)
 2. **Median**: Aus den Crop-Ergebnissen wird der Median gebildet
 3. **Mapping**: Der ermittelte vertikale Crop wird auf eine Standard-16:9-Höhe gemappt:
    - 696px ↔ 192+192, 768px ↔ 156+156, 800px ↔ 140+140, …
