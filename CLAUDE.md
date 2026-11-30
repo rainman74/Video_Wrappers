@@ -128,6 +128,3 @@ Bei CTRL+C während der Konvertierung bleiben keine unvollständigen Dateien unt
   ```
   danach committen/pushen (Repo `FFmpeg_Wrapper`).
 - **Achtung**: `bin\cube.cmd` und `bin\clut.cmd` sind **nicht** versioniert (nur im `bin`) — für einen Rollback dort die Vor-Version manuell wiederherstellen (Part-Handling: `_512.part.png`/`.part.cube` bzw. `*_haldclutN.part.png`).
-
-
-
