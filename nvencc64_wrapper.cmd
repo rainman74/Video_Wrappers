@@ -1046,7 +1046,15 @@ if ($ExitCode -eq 0) {
         } else {
             $Sar = $VideoInfo | Where-Object { $_ -match '^\d+:\d+$' } | Select-Object -First 1
             if ($Sar -and ($Sar -notmatch '^(1:1|0:1)$')) {
-                $RejectReason = "anamorphic source (SAR $Sar) - manual crop required"
+                $SarTolerance = 0.005
+                $SarRatio = 0.0
+                $SarParts = $Sar -split ':'
+                if ($SarParts.Count -eq 2 -and [double]$SarParts[1] -gt 0) {
+                    $SarRatio = [double]$SarParts[0] / [double]$SarParts[1]
+                }
+                if (($SarRatio -lt (1 - $SarTolerance)) -or ($SarRatio -gt (1 + $SarTolerance))) {
+                    $RejectReason = "anamorphic source (SAR $Sar) - manual crop required"
+                }
             }
         }
     }
