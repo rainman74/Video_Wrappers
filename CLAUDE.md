@@ -13,7 +13,7 @@ Monorepo für zwei Encoding-Wrapper plus gemeinsame Hilfsskripte. Dieses Dokumen
 ├─ nvencc\
 │  └─ nvencc64_wrapper.cmd       (1274 Zeilen)
 ├─ ffmpeg\
-│  ├─ ffmpeg_wrapper.cmd         (1256 Zeilen)
+│  ├─ ffmpeg_wrapper.cmd         (1274 Zeilen)
 │  ├─ ffmpeg_audio_converter.cmd
 │  ├─ ffmpeg_avs.cmd
 │  └─ ffmpeg_video_converter.cmd

@@ -210,7 +210,7 @@ ffmpeg_wrapper    <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [
 
 | Wert | Verhalten |
 |------|-----------|
-| `def` / `true` (default) | Prüft, ob die Quelle bereits im Zielcodec vorliegt → überspringt Neukodierung; abweichende Audiospuren werden bei FFmpeg einzeln neu encodiert (Video-Copy) |
+| `def` / `true` (default) | Prüft, ob die Quelle bereits im Zielcodec vorliegt → überspringt Neukodierung; abweichende Audiospuren werden bei beiden Wrappern einzeln neu encodiert (Video-Copy) |
 | `false` | Immer neu kodieren |
 
 ### seek (Position 9, optional)
