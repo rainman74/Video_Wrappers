@@ -65,7 +65,7 @@ ffmpeg_wrapper    <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [
 | `he10` | HEVC (H.265) | main10, 10-bit |
 | `h264` | H.264 | high |
 | `av1` | AV1 | NVEncC: high; FFmpeg: main |
-| `av10` | AV1 10-bit | **FFmpeg only** |
+| `av10` | AV1 10-bit | beide (NVEncC: `--output-depth 10`) |
 
 ### audio (Position 2)
 
@@ -158,15 +158,15 @@ ffmpeg_wrapper    <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [
 | `artifactHQ` | Artefakt-Reduktion stark (NVEncC: q11; FFmpeg: `deblock=strong`) |
 | `log` | NVEncC: Packet-Log (`--log-packets`); FFmpeg: Platzhalter (kein Filter) |
 | `f1`–`f6` | Aliase = kein Filter |
-| `bm3d` | BM3D-Denoise (`--vpp-bm3d`) — **NVEncC only** |
+| `bm3d` | BM3D-Denoise (NVEncC `--vpp-bm3d`; FFmpeg `bm3d`) |
 | `vsr`, `vsrArtifact`, `vsrArtifactHQ`, `vsrDenoise`, `vsrDenoiseHQ`, `vsrDeBlur`, `vsrDeBlurHQ`, `vsrDetailRestore`, `vsrDetailRestoreHQ`, `vsrStream`, `vsrStreamHQ` | NVIDIA VSR/NGX-Varianten — **NVEncC only** |
 | `deHalo`, `deHalo2` | Feines Dehalo (`--vpp-finedehalo`) — **NVEncC only** |
 | `vhsRestore` | VHS-Restore (`--vpp-vhs-restore model=vhs_restore_pal`, bob) — **NVEncC only** |
 | `text` | Text einblenden (`drawtext`) — **FFmpeg only** |
-| `reverb` | Audio-Rauschentfernung (`afftdn`) — **FFmpeg only** |
-| `deblock` | Deblocking/Denoising (`hqdn3d`) — **FFmpeg only** |
+| `reverb` | Audio-Rauschentfernung (NVEncC `--audio-filter afftdn`; FFmpeg `afftdn`) |
+| `deblock` | Deblocking/Denoising (NVEncC `--vpp-deblock`; FFmpeg `hqdn3d`) |
 | `smooth31`, `smooth63` | Starker/extremer Weichzeichner (`avgblur`) — **FFmpeg only** |
-| `gauss5` | Starker Gauß (`gblur=sigma=5`) — **FFmpeg only** |
+| `gauss5` | Starker Gauß (NVEncC `--vpp-gauss 5`; FFmpeg `gblur=sigma=5`) |
 | `median`, `largemedian` | Median-Filter — **FFmpeg only** |
 | `superres`, `superreshq` | Hochskalieren ×2 (Lanczos/Spline) — **FFmpeg only** |
 | `ushrp`, `ushrpdenoise`, `ushrpdenoisehq`, `ushrpartifact`, `ushrpartifacthq` | Hochskalieren + Schärfen/Denoise/Artefaktentfernung — **FFmpeg only** |
@@ -185,18 +185,18 @@ ffmpeg_wrapper    <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [
 | `lighter`, `darker`, `vintage`, `linear` | Curves-Anpassung |
 | `hdrToSDR`, `hdrToSDRR`, `hdrToSDRM`, `hdrToSDRH` | HDR→SDR (BT.2390/Reinhard/Mobius/Hable); Token case-insensitiv |
 | `dv` / `dolby-vision` | Dolby Vision: NVEncC Passthrough (RPU/Master-Display/MaxCLL); FFmpeg Tonemapping via `libplacebo` |
-| `ivtc` | Inverse Telecine + Decimate — **NVEncC only** |
+| `ivtc` | Inverse Telecine + Decimate (NVEncC `--vpp-ivtc --vpp-decimate`; FFmpeg `fieldmatch,decimate`) |
 | `rtgmc`, `rtgmcp` | RTGMC-Deinterlacer — **NVEncC only** |
 | `framegen`, `framegen4`, `framegen8`, `framegenHQ` | NVVFX Frame-Generation (Ada) — **NVEncC only** |
-| `yadif`, `yadifbob` | YADIF-Deinterlacing (bob = doppelte Framerate) — **FFmpeg only** |
-| `brighter` | Aufhellen (`eq=brightness=0.03`, wie `lighter`) — **FFmpeg only** |
+| `yadif`, `yadifbob` | YADIF-Deinterlacing (NVEncC `--vpp-yadif`; FFmpeg `yadif`, bob = doppelte Framerate) |
+| `brighter` | Aufhellen (NVEncC `--vpp-curves preset=lighter`; FFmpeg `eq=brightness=0.03`) |
 
 ### decoder (Position 7)
 
 | Wert | Verhalten |
 |------|-----------|
 | `def` | NVEncC: Hardware (`--avhw`); FFmpeg: automatisch (`-hwaccel auto`) |
-| `hw` | Hardware (`--avhw`) — **NVEncC only** |
+| `hw` | Hardware (NVEncC `--avhw`; FFmpeg `-hwaccel auto`) |
 | `sw` | Software (`--avsw` bzw. kein HW-Beschleuniger) |
 | `auto` | Automatische Decoderwahl |
 | `cuda` | `-hwaccel cuda -hwaccel_output_format cuda` — **FFmpeg only** |
@@ -278,26 +278,29 @@ Aktiviert detaillierte Ausgabe der Crop-Erkennung, Encoder-Parameter und Zwische
 - **Tag-Edit fehlgeschlagen** → `_Check/`
 - **Audio-Reencode fehlgeschlagen** → `.part.mkv` wird gelöscht, Quelle bleibt unverändert
 
-## Technisch lösbare Unterschiede
+## Umgesetzte Angleichungen (2026-12-09)
 
-Stand 2026-12-09 — nur Abweichungen, die ohne grundlegende Architekturänderung angleichbar wären:
+| Merkmal | Umsetzung |
+|---|---|
+| `av10` | NVEncC: `--output-depth 10` (GPU muss AV1 10-bit können) |
+| `hw` | FFmpeg: Alias auf `-hwaccel auto` |
+| `yadif`, `yadifbob` | NVEncC: `--vpp-yadif` / `mode=bob` |
+| `ivtc` | FFmpeg: `fieldmatch,decimate` |
+| `bm3d` | FFmpeg: `bm3d=sigma=1` |
+| `deblock` | NVEncC: `--vpp-deblock` |
+| `brighter` | NVEncC: `--vpp-curves preset=lighter` |
+| `gauss5` | NVEncC: `--vpp-gauss 5` |
+| `reverb` | NVEncC: `--audio-filter afftdn=nr=97:nt=0`; FFmpeg: `-af afftdn` (Bugfix) |
 
-| Merkmal | Nur in | Lösbar durch | Aufwand | Art |
-|---|---|---|---|---|
-| `av10` (AV1 10-bit) | FFmpeg | NVEncC: `--output-depth 10` beim `av1`-Token | gering | exakt (GPU-abhängig) |
-| Decoder `hw` | NVEncC | FFmpeg: Alias `hw` → `auto` | trivial | exakt |
-| `yadif`, `yadifbob` | FFmpeg | NVEncC: `--vpp-yadif` bzw. `mode=bob` | gering | exakt |
-| `ivtc` | NVEncC | FFmpeg: `fieldmatch,decimate` | mittel | ähnlich |
-| `bm3d` | NVEncC | FFmpeg: `bm3d`-Filter | gering | ähnlich |
-| `deblock` | FFmpeg | NVEncC: `--vpp-deblock` | gering | Näherung |
-| `brighter` | FFmpeg | NVEncC: `--vpp-curves preset=lighter` | gering | Näherung |
-| `gauss5` | FFmpeg | NVEncC: `--vpp-gauss 5` | trivial | exakt |
-| `reverb` | FFmpeg | NVEncC: `--audio-filter afftdn` (Test nötig) | mittel | Näherung |
-| `text` | FFmpeg | NVEncC: `--vpp-subburn` mit generierter ASS-Datei | hoch | Näherung |
-| `smooth31`, `smooth63` | FFmpeg | NVEncC: `--vpp-gauss`/`--vpp-smooth` (kein 31/63-px-Äquivalent) | mittel | nur Näherung |
-| `superres`, `superreshq`, `ushrp*` | FFmpeg | NVEncC: `--vpp-resize` + `--vpp-unsharp` | mittel | Näherung |
+## Bewusst nicht umgesetzt
 
-Nicht ohne Weiteres lösbar: `vsr*` (NGX-VSR), `rtgmc*`, `framegen*`, `deHalo*` (kein direktes FFmpeg-Äquivalent), `median`/`largemedian` (NVEncC hat keinen Median-Filter), `cuda`/`cuvid`/`vp8`/`vp9`/`vpx`/`mpeg2`-Decoder (NVEncC bietet nur `--avhw`/`--avsw`), `av1`-High-Profil (FFmpeg nur Main für 4:2:0).
+- `text` (FFmpeg `drawtext`) — kein direktes NVEncC-Äquivalent; nur über generierte ASS/Overlay, nicht 1:1.
+- `smooth31`, `smooth63`, `superres`, `superreshq`, `ushrp*` — nur Näherungen in NVEncC, keine exakte Entsprechung.
+- `vhsRestore` — FFmpeg bräuchte ONNX/dnn-Integration.
+- `vsr*` (NGX-VSR), `rtgmc*`, `framegen*`, `deHalo*` — kein direktes FFmpeg-Äquivalent.
+- `median`/`largemedian` — NVEncC hat keinen Median-Filter.
+- `cuda`/`cuvid`/`vp8`/`vp9`/`vpx`/`mpeg2`-Decoder — NVEncC bietet nur `--avhw`/`--avsw`.
+- `av1`-High-Profil — FFmpeg unterstützt für 4:2:0 nur Main.
 
 ## Hilfsskripte im `bin`
 

@@ -11,9 +11,9 @@ Monorepo für zwei Encoding-Wrapper plus gemeinsame Hilfsskripte. Dieses Dokumen
 ├─ test.mkv                      (gemeinsame Testdatei, 1280x720)
 ├─ .___PUSH___.cmd               (lokal, nicht versioniert: Deploy + Commit/Push)
 ├─ nvencc\
-│  └─ nvencc64_wrapper.cmd       (1274 Zeilen)
+│  └─ nvencc64_wrapper.cmd       (1282 Zeilen)
 ├─ ffmpeg\
-│  ├─ ffmpeg_wrapper.cmd         (1276 Zeilen)
+│  ├─ ffmpeg_wrapper.cmd         (1280 Zeilen)
 │  ├─ ffmpeg_audio_converter.cmd
 │  ├─ ffmpeg_avs.cmd
 │  └─ ffmpeg_video_converter.cmd
@@ -61,7 +61,7 @@ set "NV_FLAGS=--vpp-onnx-model-dir "%ONNX_MODEL_DIR%" --vpp-nvvfx-model-dir "%VF
 Voraussetzung: `%CMDPATH%` zeigt auf das Verzeichnis mit `bin\nvvfx_models` und `bin\onnx_models` (i. d. R. `D:\Apps\Commands`). Wrapper ist **nicht** skript-relativ.
 
 ### Tokens (Stand 2026-12-09)
-- `TOK_ENCODER` 5, `TOK_AUDIO` 9, `TOK_QUALITY` 6, `TOK_CROP` **59**, `TOK_FILTER` 32, `TOK_MODE` 27, `TOK_DECODER` 4, `TOK_CHKENC` 3, `TOK_SEEK` 1.
+- `TOK_ENCODER` 6, `TOK_AUDIO` 9, `TOK_QUALITY` 6, `TOK_CROP` **59**, `TOK_FILTER` 35, `TOK_MODE` 30, `TOK_DECODER` 4, `TOK_CHKENC` 3, `TOK_SEEK` 1.
 - Crop-Tokens (Auszug): `none`, `auto`; `696`–`1040` = reiner V-Crop; `920` = `--crop 0,80,0,80` (1920x920); `1440` = `--crop 240,0,240,0 --output-res 1440x1080`, `1440f` nur Resize; Seiten-Crops `1348`–`1800` inkl. `1772`; HD-Tokens `h464`–`h1196`; `c1`–`c6` reserviert.
 - Filter/Mode: u. a. `smooth`, `nlmeans`, `gauss`, `bm3d`, `vsr*`, `deHalo*`, `vhsRestore`, `deint`, `ivtc`, `rtgmc*`, `framegen*`, `hdrToSDR*`.
 - Usage ist for-Loop-basiert (~250 ms statt ~870 ms mit früherer goto-Schleife); `TOK_SEEK` wird separat behandelt, damit `=` nicht als Trenner wirkt.
@@ -107,7 +107,9 @@ Stand ohne Part-Handling: Commit `a145433`.
 
 ### Tokens/Aufruf
 `ffmpeg_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chkenc] [seek=<hh:mm:ss.ms>]`
+- Zähler: `TOK_ENCODER` 6, `TOK_AUDIO` 9, `TOK_QUALITY` 6, `TOK_CROP` 59, `TOK_FILTER` 33, `TOK_MODE` 24, `TOK_DECODER` 10.
 - `TOK_AUDIO` wie NVEncC inkl. `aacs` (AAC 2ch 128k; im Audio-Reencode bleiben konforme AAC-≤2ch-Spuren `copy`). Audio-Targets verhalten sich wie NVEncC: passende Spuren `copy`, andere encodiert; `ac3` >2ch → 5.1.
+- Neu 2026-12-09: `bm3d` (`bm3d=sigma=1`), `ivtc` (`fieldmatch,decimate`), `hw` (Alias `-hwaccel auto`); `reverb` nutzt jetzt `AF_PARAM` (`-af afftdn`) statt eines ungültigen Video-Filters.
 - Crop-Tokens wie NVEncC (59), aber eigene Umsetzung: `crop=…` bzw. `zscale=…:filter=spline36` für Resize-Profile (`720*`, `1080*`, `2160*`, `43`, `169`).
 - `1440f` skaliert die volle Fläche (`zscale=w=1440:h=1080`), `1440` croppt zentriert.
 - Case-insensitiv (`if /i`) für alle Token-Parameter.
@@ -142,15 +144,16 @@ Alle drei werden wie die Wrapper nach `%CMDPATH%\bin\` deployt.
 - `_Check` nur für echte Vorprüf-Fehler (Codec nicht erkannt, Probe fehlgeschlagen/Reject).
 - Beim Start alte `_Converted\*.part.mkv`-Reste löschen.
 
-## Technisch lösbare Angleichungen (Backlog)
+## Umgesetzte Angleichungen (2026-12-09)
 
-Die Tabelle steht in `README.md` unter „Technisch lösbare Unterschiede". Umsetzung nur nach Rückfrage, jeweils mit Test:
+- NVEncC: `av10` (`--output-depth 10`), `deblock` (`--vpp-deblock`), `gauss5` (`--vpp-gauss 5`), `yadif`/`yadifbob` (`--vpp-yadif`), `brighter` (`--vpp-curves preset=lighter`), `reverb` (`--audio-filter afftdn`).
+- FFmpeg: `hw` (Alias auf `-hwaccel auto`), `ivtc` (`fieldmatch,decimate`), `bm3d` (`bm3d=sigma=1`).
+- Tests: `deblock`, `gauss5`, `reverb` (NVEncC und FFmpeg), `yadif`, `yadifbob` (50fps), `brighter`, `hw`, `ivtc` (20fps), `bm3d` → Ausgaben erzeugt. `av10` wird akzeptiert, scheitert auf RTX 3080 erwartungsgemäß an fehlendem AV1-Encoder.
 
-- **trivial:** FFmpeg-Decoder-Alias `hw` → `auto`; NVEncC `gauss5` → `--vpp-gauss 5`.
-- **gering:** NVEncC `av10` (`--output-depth 10`), `yadif`/`yadifbob` (`--vpp-yadif`), `deblock` (`--vpp-deblock`), `brighter` (`--vpp-curves preset=lighter`); FFmpeg `bm3d` (Filter `bm3d`).
-- **mittel:** FFmpeg `ivtc` (`fieldmatch,decimate`); NVEncC `reverb` (`--audio-filter afftdn`, testen), `smooth31/63`, `superres*/ushrp*` (nur Näherung).
-- **hoch/unsicher:** NVEncC `text` (`--vpp-subburn` + ASS), FFmpeg `vhsRestore` (ONNX/dnn).
-- **nicht ohne Weiteres:** `vsr*`, `rtgmc*`, `framegen*`, `deHalo*`, `median/largemedian`, CUVID-Codec-Decoder, AV1-High (FFmpeg nur Main).
+## Bewusst nicht umgesetzt
+
+- `text` (kein 1:1-NVEncC-Äquivalent), `smooth31/63`, `superres*/ushrp*` (nur Näherungen), `vhsRestore` (FFmpeg dnn/ONNX).
+- `vsr*`, `rtgmc*`, `framegen*`, `deHalo*`, `median/largemedian`, CUVID-Codec-Decoder, AV1-High (FFmpeg nur Main).
 
 ## Toter Code / bekannte Reste
 

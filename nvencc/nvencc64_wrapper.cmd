@@ -93,6 +93,7 @@ if /i "%1"=="hevc"                  (set "ENCODER=hevc" & set "PROFILE=main")
 if /i "%1"=="he10"                  (set "ENCODER=hevc" & set "PROFILE=main10 --output-depth 10")
 if /i "%1"=="h264"                  (set "ENCODER=h264" & set "PROFILE=high")
 if /i "%1"=="av1"                   (set "ENCODER=av1"  & set "PROFILE=high")
+if /i "%1"=="av10"                  (set "ENCODER=av1"  & set "PROFILE=high --output-depth 10")
 exit /b
 
 :SETAUDIO
@@ -177,12 +178,16 @@ exit /b
 
 :SETFILTER
 set "FILTER="
+set "AUDIO_FILTER="
 if /i "%5"=="none"                  (set "FILTER=")
 if /i "%5"=="edgelevel"             (set "FILTER=--vpp-edgelevel --vpp-detailsharpen")
 if /i "%5"=="smooth"                (set "FILTER=--vpp-msmooth")
 if /i "%5"=="nlmeans"               (set "FILTER=--vpp-nlmeans sigma=0.002,h=0.008,patch=5,search=7,d=2,search_t=7 --vpp-unsharp radius=3,weight=0.25")
 if /i "%5"=="gauss"                 (set "FILTER=--vpp-gauss 3")
 if /i "%5"=="bm3d"                  (set "FILTER=--vpp-bm3d")
+if /i "%5"=="deblock"               (set "FILTER=--vpp-deblock")
+if /i "%5"=="gauss5"                (set "FILTER=--vpp-gauss 5")
+if /i "%5"=="reverb"                (set "FILTER=" & set "AUDIO_FILTER=--audio-filter afftdn=nr=97:nt=0")
 if /i "%5"=="sharp"                 (set "FILTER=--vpp-msharpen strength=1.0,threshold=15.0")
 if /i "%5"=="denoise"               (set "FILTER=--vpp-nvvfx-denoise strength=0")
 if /i "%5"=="denoiseHQ"             (set "FILTER=--vpp-nvvfx-denoise strength=1")
@@ -216,6 +221,8 @@ set "MODE="
 if /i "%6"=="none"                  (set "MODE=")
 if /i "%6"=="deint"                 (set "MODE=--interlace auto --vpp-deinterlace adaptive")
 if /i "%6"=="ivtc"                  (set "MODE=--vpp-ivtc --vpp-decimate")
+if /i "%6"=="yadif"                 (set "MODE=--vpp-yadif")
+if /i "%6"=="yadifbob"              (set "MODE=--vpp-yadif mode=bob")
 if /i "%6"=="rtgmc"                 (set "MODE=--vpp-rtgmc preset=slower,input_type=0,source_match=3,lossless=2")
 if /i "%6"=="rtgmcp"                (set "MODE=--vpp-rtgmc preset=slower,input_type=1,source_match=3,lossless=0")
 if /i "%6"=="double"                (set "MODE=--vpp-fruc double")
@@ -231,6 +238,7 @@ if /i "%6"=="29fps"                 (set "MODE=--fps 30000/1001")
 if /i "%6"=="59fps"                 (set "MODE=--fps 60000/1001")
 if /i "%6"=="tweak"                 (set "MODE=--vpp-tweak brightness=-0.01,contrast=1.03,gamma=1.0,saturation=1.0,hue=0.0")
 if /i "%6"=="lighter"               (set "MODE=--vpp-curves preset=lighter")
+if /i "%6"=="brighter"              (set "MODE=--vpp-curves preset=lighter")
 if /i "%6"=="darker"                (set "MODE=--vpp-curves preset=darker")
 if /i "%6"=="vintage"               (set "MODE=--vpp-curves preset=vintage")
 if /i "%6"=="linear"                (set "MODE=--vpp-curves "green=0/0 0.5/0.5 1/1:red=0/0 0.5/0.5 1/1:blue=0/0 0.5/0.5 1/1"")
@@ -531,7 +539,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
             %DBG% FILTER_HAS_RESIZE = "!FILTER_HAS_RESIZE!"
             %DBG% RESIZE_PARAM      = "!RESIZE_PARAM!"
 
-            nvencc64.exe !NV_FLAGS! --thread-priority all=lowest --input-thread 1 --output-buf 16 !DECODER_PARAM! -i "!INFILE!" --video-track 1 -c !ENCODER! --profile !PROFILE! --tier high --level auto --qvbr !QUALITY! !PRESET! --aq --aq-temporal --aq-strength 10 --lookahead 24 !TUNING! !B_REF! --bref-mode middle !RESIZE_PARAM! !CROP! !FILTER! !MODE! !SEEK_PARAM! !AUDIO! --sub-copy --chapter-copy -o "_Converted\!INBASE!.part.mkv"
+            nvencc64.exe !NV_FLAGS! --thread-priority all=lowest --input-thread 1 --output-buf 16 !DECODER_PARAM! -i "!INFILE!" --video-track 1 -c !ENCODER! --profile !PROFILE! --tier high --level auto --qvbr !QUALITY! !PRESET! --aq --aq-temporal --aq-strength 10 --lookahead 24 !TUNING! !B_REF! --bref-mode middle !RESIZE_PARAM! !CROP! !FILTER! !MODE! !SEEK_PARAM! !AUDIO! !AUDIO_FILTER! --sub-copy --chapter-copy -o "_Converted\!INBASE!.part.mkv"
             set "RC=!ERRORLEVEL!"
             if not "!RC!"=="0" (
                 if exist "_Converted\!INBASE!.part.mkv" del /Q "_Converted\!INBASE!.part.mkv" >nul 2>&1
@@ -931,12 +939,12 @@ set "NO=%ESC%[24m"
 exit /b
 
 :SETTOKEN
-set "TOK_ENCODER=def hevc he10 h264 av1"
+set "TOK_ENCODER=def hevc he10 h264 av1 av10"
 set "TOK_AUDIO=copy copy1 copy2 copy12 copy23 ac3 aac aacs eac3"
 set "TOK_QUALITY=def auto hq uhq lq ulq"
 set "TOK_CROP=none auto 43 169 696 752 768 800 804 808 812 816 872 920 960 1012 1024 1036 1040 720 720p 720f 1080 1080p 1080f 2160 2160p 2160f 1440 1440f 1348 1408 1420 1480 1500 1620 1764 1772 1780 1788 1792 1800 h464 h536 h540 h544 h580 h640 h692 h960 h988 h1080 h1196 c1 c2 c3 c4 c5 c6"
-set "TOK_FILTER=none edgelevel smooth nlmeans gauss bm3d sharp denoise denoiseHQ artifact artifactHQ vsr vsrArtifact vsrArtifactHQ vsrDenoise vsrDenoiseHQ vsrDeBlur vsrDeBlurHQ vsrDetailRestore vsrDetailRestoreHQ vsrStream vsrStreamHQ deHalo deHalo2 vhsRestore log f1 f2 f3 f4 f5 f6"
-set "TOK_MODE=none deint ivtc rtgmc rtgmcp double framegen framegen4 framegen8 framegenHQ 23fps 25fps 30fps 60fps 29fps 59fps lighter darker vintage linear tweak hdrToSDR hdrToSDRR hdrToSDRM hdrToSDRH dv dolby-vision"
+set "TOK_FILTER=none edgelevel smooth nlmeans gauss gauss5 bm3d deblock reverb sharp denoise denoiseHQ artifact artifactHQ vsr vsrArtifact vsrArtifactHQ vsrDenoise vsrDenoiseHQ vsrDeBlur vsrDeBlurHQ vsrDetailRestore vsrDetailRestoreHQ vsrStream vsrStreamHQ deHalo deHalo2 vhsRestore log f1 f2 f3 f4 f5 f6"
+set "TOK_MODE=none deint yadif yadifbob ivtc rtgmc rtgmcp double framegen framegen4 framegen8 framegenHQ 23fps 25fps 30fps 60fps 29fps 59fps lighter brighter darker vintage linear tweak hdrToSDR hdrToSDRR hdrToSDRM hdrToSDRH dv dolby-vision"
 set "TOK_DECODER=def hw sw auto"
 set "TOK_CHKENC=def true false"
 REM TOK_SEEK nur fuer die Usage-Ausgabe - der Wert wird in :VALIDATE_SEEK geprueft

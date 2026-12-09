@@ -184,9 +184,11 @@ exit /b
 
 :SETFILTER
 set "FILTER="
+set "AF_PARAM="
 if /i "%5"=="none"			(set "FILTER=")
 if /i "%5"=="text"			(set "FILTER=drawtext=text='Hallo Welt':font='Arial':fontsize=24:fontcolor=white:x=100:y=100")
-if /i "%5"=="reverb"			(set "FILTER=afftdn=nr=97:nt=0")
+if /i "%5"=="reverb"			(set "AF_PARAM=-af afftdn=nr=97:nt=0")
+if /i "%5"=="bm3d"			(set "FILTER=bm3d=sigma=1")
 if /i "%5"=="deblock"			(set "FILTER=hqdn3d=3:3:6:6")
 if /i "%5"=="edgelevel"		(set "FILTER=unsharp=5:5:0.5")
 if /i "%5"=="smooth"			(set "FILTER=avgblur=sizeX=3:sizeY=3")
@@ -224,6 +226,7 @@ if /i "%6"=="none"			(set "MODE=")
 if /i "%6"=="deint"			(set "MODE=bwdif=mode=send_frame:parity=auto:deint=all")
 if /i "%6"=="yadif"			(set "MODE=yadif=0:-1:0")
 if /i "%6"=="yadifbob"			(set "MODE=yadif=1:-1:0")
+if /i "%6"=="ivtc"			(set "MODE=fieldmatch,decimate")
 if /i "%6"=="double"			(set "MODE=minterpolate=fps=60")
 if /i "%6"=="23fps"			(set "MODE=fps=23.976")
 if /i "%6"=="25fps"			(set "MODE=fps=25")
@@ -248,6 +251,7 @@ exit /b
 :SETDECODER
 set "DECODER=-hwaccel auto"
 if /i "%7"=="def"			(set "DECODER=-hwaccel auto")
+if /i "%7"=="hw"			(set "DECODER=-hwaccel auto")
 if /i "%7"=="cuda"			(set "DECODER=-hwaccel cuda -hwaccel_output_format cuda")
 if /i "%7"=="cuvid"			(set "DECODER=-hwaccel cuvid")
 if /i "%7"=="vp8"			(set "DECODER=-hwaccel cuvid -c:v vp8_cuvid")
@@ -531,7 +535,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
 		if not defined SKIP_FILE (
             set "DEC_PARAM=!DECODER_PARAM!"
             if "!IS_AVS!"=="1" set "DEC_PARAM="
-            ffmpeg %FF_FLAGS% !DEC_PARAM! !SEEK_PARAM! -i "%%I" -map 0:v:0 -map 0:a? -map 0:s? -c:v %ENCODER% -profile:v %PROFILE% -level:v auto -rc:v vbr -cq:v !QUALITY! !PRESET! -multipass:v fullres -spatial-aq:v 1 -temporal-aq:v 1 -aq-strength:v 10 -rc-lookahead:v 24 !TUNING! !B_REF! !VF_PARAM! !AUDIO_ARGS! -c:s copy -map_metadata 0 -map_chapters 0 "_Converted\%%~nI.part.mkv"
+            ffmpeg %FF_FLAGS% !DEC_PARAM! !SEEK_PARAM! -i "%%I" -map 0:v:0 -map 0:a? -map 0:s? -c:v %ENCODER% -profile:v %PROFILE% -level:v auto -rc:v vbr -cq:v !QUALITY! !PRESET! -multipass:v fullres -spatial-aq:v 1 -temporal-aq:v 1 -aq-strength:v 10 -rc-lookahead:v 24 !TUNING! !B_REF! !VF_PARAM! !AF_PARAM! !AUDIO_ARGS! -c:s copy -map_metadata 0 -map_chapters 0 "_Converted\%%~nI.part.mkv"
 			set "RC=!ERRORLEVEL!"
 			if not "!RC!"=="0" (
 				if exist "_Converted\%%~nI.part.mkv" del /Q "_Converted\%%~nI.part.mkv" >nul 2>&1
@@ -962,9 +966,9 @@ set "TOK_ENCODER=def hevc he10 h264 av1 av10"
 set "TOK_AUDIO=copy copy1 copy2 copy12 copy23 ac3 aac aacs eac3"
 set "TOK_QUALITY=def auto hq uhq lq ulq"
 set "TOK_CROP=none auto 43 169 696 752 768 800 804 808 812 816 872 920 960 1012 1024 1036 1040 720 720p 720f 1080 1080p 1080f 2160 2160p 2160f 1440 1440f 1348 1408 1420 1480 1500 1620 1764 1772 1780 1788 1792 1800 h464 h536 h540 h544 h580 h640 h692 h960 h988 h1080 h1196 c1 c2 c3 c4 c5 c6"
-set "TOK_FILTER=none text reverb deblock edgelevel smooth smooth31 smooth63 nlmeans gauss gauss5 median largemedian sharp denoise denoisehq artifact artifacthq superres superreshq ushrp ushrpdenoise ushrpdenoisehq ushrpartifact ushrpartifacthq log f1 f2 f3 f4 f5 f6"
-set "TOK_MODE=none deint yadif yadifbob double 23fps 25fps 30fps 60fps 29fps 59fps tweak brighter darker lighter vintage linear HDRtoSDR HDRtoSDRR HDRtoSDRM HDRtoSDRH dv dolby-vision"
-set "TOK_DECODER=def cuda cuvid vp8 vp9 vpx sw mpeg2 auto"
+set "TOK_FILTER=none text reverb deblock edgelevel smooth smooth31 smooth63 nlmeans gauss gauss5 median largemedian bm3d sharp denoise denoisehq artifact artifacthq superres superreshq ushrp ushrpdenoise ushrpdenoisehq ushrpartifact ushrpartifacthq log f1 f2 f3 f4 f5 f6"
+set "TOK_MODE=none deint yadif yadifbob ivtc double 23fps 25fps 30fps 60fps 29fps 59fps tweak brighter darker lighter vintage linear HDRtoSDR HDRtoSDRR HDRtoSDRM HDRtoSDRH dv dolby-vision"
+set "TOK_DECODER=def hw cuda cuvid vp8 vp9 vpx sw mpeg2 auto"
 set "TOK_CHKENC=def true false"
 set "TOK_SEEK=seek=<hh:mm:ss.ms>"
 exit /b
