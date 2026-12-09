@@ -27,7 +27,8 @@ Im Pfad verfügbar:
 ffmpeg.exe
 ffprobe.exe
 mediainfo.exe
-mkvpropedit.exe / mkvmerge.exe
+mkvpropedit.exe
+mkvmerge.exe
 nvencc64.exe
 ```
 
