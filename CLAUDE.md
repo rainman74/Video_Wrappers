@@ -107,6 +107,7 @@ Stand ohne Part-Handling: Commit `a145433`.
 
 ### Tokens/Aufruf
 `ffmpeg_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chkenc] [seek=<hh:mm:ss.ms>]`
+- `TOK_AUDIO` wie NVEncC inkl. `aacs` (AAC 2ch 128k; im Audio-Reencode bleiben konforme AAC-≤2ch-Spuren `copy`).
 - Crop-Tokens wie NVEncC (59), aber eigene Umsetzung: `crop=…` bzw. `zscale=…:filter=spline36` für Resize-Profile (`720*`, `1080*`, `2160*`, `43`, `169`).
 - `1440f` skaliert die volle Fläche (`zscale=w=1440:h=1080`), `1440` croppt zentriert.
 - Case-insensitiv (`if /i`) für alle Token-Parameter.
@@ -116,6 +117,7 @@ Stand ohne Part-Handling: Commit `a145433`.
 - Contract: `SET PROBE_CROP_RECT=W:H:X:Y` bzw. `SET PROBE_REJECT=Grund`; `:RUN_PROBE` liefert `AUTO_RECT`/`PROBE_REASON`.
 - Schwellen/Rejects wie NVEncC, inkl. **SAR-Toleranz 0,995–1,005**.
 - Tests: 84/84 (Tokens, 30 Auto-Crop-Szenarien, Rejects, Regression, Case); 2026-12-09 zusätzlich `limit=20` (The Chosen/Balken) und SAR-Toleranz (How to Rob A Bank).
+- `aacs` (2026-12-09): normaler Encode → alle Spuren AAC 2ch 128k; Audio-Reencode → 2ch `copy`, 6ch → AAC 2ch 128k. Dabei Fix: `:APPLY_DYNAMIC_AUDIO` bekam bisher `%2` aus `call :MAIN` (leer) statt `!AUDIO_MODE!` → ac3/aac/eac3 liefen im Normalpfad immer als ac3.
 
 ### Rollback FFmpeg
 ```

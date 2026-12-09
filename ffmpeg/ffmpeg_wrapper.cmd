@@ -100,6 +100,7 @@ if /i "%2"=="copy12" set "AUDIO_MODE=copy"
 if /i "%2"=="copy23" set "AUDIO_MODE=copy"
 if /i "%2"=="ac3" set "AUDIO_MODE=ac3"
 if /i "%2"=="aac" set "AUDIO_MODE=aac"
+if /i "%2"=="aacs" set "AUDIO_MODE=aacs"
 if /i "%2"=="eac3" set "AUDIO_MODE=eac3"
 if /i "%2"=="copy"			(set "AUDIO=-c:a copy")
 if /i "%2"=="copy1"			(set "AUDIO=-map 0:a:0 -c:a copy")
@@ -108,6 +109,7 @@ if /i "%2"=="copy12"			(set "AUDIO=-map 0:a:0 -c:a:0 copy -map 0:a:1 -c:a:1 copy
 if /i "%2"=="copy23"			(set "AUDIO=-map 0:a:1 -c:a:0 copy -map 0:a:2 -c:a:1 copy")
 if /i "%2"=="ac3"			(set "AUDIO=AUTO_LOGIC")
 if /i "%2"=="aac"			(set "AUDIO=AUTO_LOGIC")
+if /i "%2"=="aacs"			(set "AUDIO=AUTO_LOGIC")
 if /i "%2"=="eac3"			(set "AUDIO=AUTO_LOGIC")
 exit /b
 
@@ -294,6 +296,13 @@ for /f "usebackq tokens=1,2,3 delims=," %%A in (`ffprobe -v error -select_stream
 		if /i not "!ACODEC!"=="eac3" set "AREENCODE=1"
 		if !ACH! LEQ 2 (set "ABITRATE=320k") else (set "ABITRATE=640k")
 	)
+	if /i "!ATARGET!"=="aacs" (
+		set "ACODEC_OUT=aac"
+		set "AREENCODE=1"
+		if /i "!ACODEC!"=="aac" if !ACH! LEQ 2 set "AREENCODE=0"
+		set "ABITRATE=128k"
+		set "AAC_CH=2"
+	)
 	if "!AREENCODE!"=="1" (
 		set "AUDIO_NEEDS_REENCODE=1"
 		set "FF_AUDIO_ARGS=!FF_AUDIO_ARGS! -c:a:!AIDX! !ACODEC_OUT!"
@@ -437,7 +446,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
 		call :SETCROP x x x !CROP_PARAM!
 
 		if "!AUDIO!"=="AUTO_LOGIC" (
-			call :APPLY_DYNAMIC_AUDIO "%%I" "%2"
+			call :APPLY_DYNAMIC_AUDIO "%%I" "!AUDIO_MODE!"
 		) else (
 			set "AUDIO_ARGS=!AUDIO!"
 		)
@@ -775,6 +784,7 @@ endlocal & exit /b 0
 
 :APPLY_DYNAMIC_AUDIO
 set "AUDIO_ARGS="
+set "FORCE_STEREO="
 set /a "IDX_TARGET=0"
 set "SOURCE_FILE=%~1"
 set "TARGET_CODEC=%~2"
@@ -783,6 +793,12 @@ if "!TARGET_CODEC!"=="" set "TARGET_CODEC=ac3"
 if /i "!TARGET_CODEC!"=="ac3"  (set "BR_LOW=192k" & set "BR_HIGH=384k")
 if /i "!TARGET_CODEC!"=="aac"  (set "BR_LOW=128k" & set "BR_HIGH=256k")
 if /i "!TARGET_CODEC!"=="eac3" (set "BR_LOW=320k" & set "BR_HIGH=640k")
+if /i "!TARGET_CODEC!"=="aacs" (
+	set "TARGET_CODEC=aac"
+	set "FORCE_STEREO=1"
+	set "BR_LOW=128k"
+	set "BR_HIGH=128k"
+)
 
 for /f "usebackq tokens=1,2 delims=," %%A in (`ffprobe -hide_banner -v error -select_streams a -show_entries stream^=codec_name^,channels -of csv^=p^=0 "!SOURCE_FILE!"`) do (
 	set "CUR_CODEC=%%A"
@@ -790,7 +806,9 @@ for /f "usebackq tokens=1,2 delims=," %%A in (`ffprobe -hide_banner -v error -se
 	
 	if !CUR_CHANNELS! LEQ 2 (set "BITRATE=!BR_LOW!") else (set "BITRATE=!BR_HIGH!")
 	
-	if /i "!CUR_CODEC!"=="!TARGET_CODEC!" (
+	if "!FORCE_STEREO!"=="1" (
+		set "AUDIO_ARGS=!AUDIO_ARGS! -c:a:!IDX_TARGET! aac -ac:a:!IDX_TARGET! 2 -b:a:!IDX_TARGET! 128k"
+	) else if /i "!CUR_CODEC!"=="!TARGET_CODEC!" (
 		set "AUDIO_ARGS=!AUDIO_ARGS! -c:a:!IDX_TARGET! copy"
 	) else (
 		set "AUDIO_ARGS=!AUDIO_ARGS! -c:a:!IDX_TARGET! !TARGET_CODEC! -b:a:!IDX_TARGET! !BITRATE!"
@@ -939,7 +957,7 @@ exit /b
 
 :SETTOKEN
 set "TOK_ENCODER=def hevc he10 h264 av1 av10"
-set "TOK_AUDIO=copy copy1 copy2 copy12 copy23 ac3 aac eac3"
+set "TOK_AUDIO=copy copy1 copy2 copy12 copy23 ac3 aac aacs eac3"
 set "TOK_QUALITY=def auto hq uhq lq ulq"
 set "TOK_CROP=none auto 43 169 696 752 768 800 804 808 812 816 872 920 960 1012 1024 1036 1040 720 720p 720f 1080 1080p 1080f 2160 2160p 2160f 1440 1440f 1348 1408 1420 1480 1500 1620 1764 1772 1780 1788 1792 1800 h464 h536 h540 h544 h580 h640 h692 h960 h988 h1080 h1196 c1 c2 c3 c4 c5 c6"
 set "TOK_FILTER=none text reverb deblock edgelevel smooth smooth31 smooth63 nlmeans gauss gauss5 median largemedian sharp denoise denoisehq artifact artifacthq superres superreshq ushrp ushrpdenoise ushrpdenoisehq ushrpartifact ushrpartifacthq log f1 f2 f3 f4 f5 f6"

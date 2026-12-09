@@ -73,7 +73,7 @@ ffmpeg_wrapper    <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [
 |------|-----------|
 | `ac3` (default) | AC3, Stereo → 192k, 5.1 → 384k, 7.1 → 5.1-Downmix. FFmpeg: pro Stream dynamisch — passender Codec wird kopiert, sonst neu encodiert |
 | `aac` | AAC, Stereo → 128k, 5.1 → 256k. FFmpeg: pro Stream dynamisch (kopieren/encodieren) |
-| `aacs` | AAC, alle Streams auf Stereo downmixen (128k) — **NVEncC only** |
+| `aacs` | AAC, alle Streams auf Stereo 128k (FFmpeg-Audio-Reencode: konforme AAC-≤2ch-Spuren bleiben `copy`) |
 | `eac3` | E-AC3, Stereo → 320k, 5.1 → 640k. FFmpeg: pro Stream dynamisch |
 | `copy` | Alle Audiostreams unverändert kopieren |
 | `copy1` | Nur Stream 1 kopieren |
@@ -240,7 +240,7 @@ Liegt der Videostream bereits im Zielcodec vor (`CHECK_ENCODED=1`), werden die A
 - **`ac3`/`aac`/`eac3`** (oder leer): Sind alle Spuren konform (oder kein Audio vorhanden), wird verschoben. Sonst bleibt die Quelle unangetastet; FFmpeg erzeugt die Ausgabe mit `-c:v copy`:
   - konforme Spuren: `-c:a:<idx> copy`
   - abweichende Spuren: AC3 (2ch 192k, >2ch 384k/5.1-Downmix), AAC (128k/256k), E-AC3 (320k/640k)
-  - **`aacs`** (nur NVEncC): AAC, alle Spuren 2ch 128k
+  - **`aacs`:** AAC, alle Spuren 2ch 128k (FFmpeg: im Audio-Reencode nur abweichende Spuren; konforme AAC-≤2ch bleiben `copy`)
 - Untertitel, Kapitel und Anhänge (Fonts) werden übernommen; danach `EDIT_TAGS`, `REMUX_IF_NEEDED`, 5-s-Countdown. Fehlerfall: `.part.mkv` wird gelöscht, Quelle bleibt unverändert.
 
 ## Metadaten-Bereinigung (Tag-Edit)
