@@ -2,7 +2,7 @@
 
 # Video_Wrappers
 
-Batch video transcoding wrappers for **NVEncC64** and **FFmpeg** with automatic crop detection, automatic quality selection, audio handling, and metadata cleanup. Both wrappers share the same command syntax; differences are marked in parentheses.
+Batch video transcoding wrappers for **NVEncC64** and **FFmpeg** with a professional-grade auto-crop that no other tool currently offers: it aligns every source with film-industry standard formats and unifies the output accordingly — without losing a single real pixel. Automatic quality selection, audio handling, and metadata cleanup are included. Both wrappers share the same command syntax; differences are marked in parentheses.
 
 > ### ⚡ Daily Use
 >
