@@ -11,14 +11,12 @@ Monorepo für zwei Encoding-Wrapper plus gemeinsame Hilfsskripte. Dieses Dokumen
 ├─ test.mkv                      (gemeinsame Testdatei, 1280x720)
 ├─ .___PUSH___.cmd               (lokal, nicht versioniert: Deploy + Commit/Push)
 ├─ nvencc\
-│  ├─ nvencc64_wrapper.cmd       (1274 Zeilen)
-│  └─ README.md                  (Nutzer-Doku, Tokens, Beispiele)
+│  └─ nvencc64_wrapper.cmd       (1274 Zeilen)
 ├─ ffmpeg\
 │  ├─ ffmpeg_wrapper.cmd         (1256 Zeilen)
 │  ├─ ffmpeg_audio_converter.cmd
 │  ├─ ffmpeg_avs.cmd
-│  ├─ ffmpeg_video_converter.cmd
-│  └─ README.md                  (Nutzer-Doku, Tokens, Beispiele)
+│  └─ ffmpeg_video_converter.cmd
 └─ shared\
    ├─ clean-all.cmd
    ├─ encode-all.cmd
@@ -46,7 +44,7 @@ danach `git add .`, Commit „Updates", `git push`. **Jede Änderung an einer `.
 - Neue Wrapper/Converter in den jeweiligen Modulordner; gemeinsame Skripte nach `shared\`.
 - Neue Tokens: immer in `TOK_*` **und** als Branch in der passenden `:SETxxx`-Routine; Usage-Liste und README mitpflegen.
 - Auto-Crop-/Reject-Änderungen: Schwellen als geschlossene Partition definieren, Grenzwerte ±1 px testen, Reject-Grund bis zur Konsole propagieren.
-- Doku bei Codeänderungen mitpflegen; Nutzer-Doku bleibt in den Modul-READMEs.
+- Doku bei Codeänderungen mitpflegen; Nutzer-Doku ist die zentrale `README.md`.
 - `.___PUSH___.cmd`/`.___CLAUDE___.cmd` sind lokal (`.gitignore`).
 - GitHub-Repo: `rainman74/Video_Wrappers`; `rainman74/FFmpeg_Wrapper` ist archiviert.
 
