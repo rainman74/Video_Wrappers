@@ -522,7 +522,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
 
         if "!IS_AVS!"=="0" mediainfo --Inform="General;%%Duration/String2%% - %%FileSize/String4%%" "!INFILE!"
 
-        %DBG% NVEnc parameters:
+        %DBG% Parameters:
         %DBG%   CROP   = "!CROP!"
         %DBG%   FILTER = "!FILTER!"
         %DBG%   MODE   = "!MODE!"
@@ -569,6 +569,32 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
 endlocal & set "FOUND=%FOUND%"
 exit /b
 
+:VALIDATE-PARAMS
+set "PARAM_ERR=0"
+
+call :VALIDATE_ONE "%1" TOK_ENCODER encoder 1
+call :VALIDATE_ONE "%2" TOK_AUDIO   audio   2
+call :VALIDATE_ONE "%3" TOK_QUALITY quality 3
+call :VALIDATE_ONE "%4" TOK_CROP    crop    4
+call :VALIDATE_ONE "%5" TOK_FILTER  filter  5
+call :VALIDATE_ONE "%6" TOK_MODE    mode    6
+call :VALIDATE_ONE "%7" TOK_DECODER decoder 7
+call :VALIDATE_ONE "%8" TOK_CHKENC  chkenc  8
+
+if defined SEEK_ARG (
+    set "SEEK_ARG_OK=0"
+    if /i "!SEEK_ARG!"=="seek" set "SEEK_ARG_OK=1"
+    if /i "!SEEK_ARG:~0,5!"=="seek=" set "SEEK_ARG_OK=1"
+    if "!SEEK_ARG_OK!"=="1" (
+        call :VALIDATE_SEEK "!SEEK_ARG!"
+    ) else (
+        set "ERR_MSG=Invalid argument '!SEEK_ARG!' at position 9. Use seek=<hh:mm:ss.ms>, e.g. seek=00:00:30.989"
+        goto :PARAM_ERROR
+    )
+)
+
+exit /b
+
 :VALIDATE_ONE
 if "%~1"=="" exit /b
 set "VALID=0"
@@ -580,7 +606,6 @@ if "!VALID!"=="0" (
 exit /b
 
 :VALIDATE_SEEK
-REM Optionaler 9. Parameter seek=<hh:mm:ss.ms> - Wert per PowerShell-Regex pruefen
 set "SEEK_RAW=%~1"
 set "SEEK_VAL=!SEEK_RAW:~5!"
 if not defined SEEK_VAL (
@@ -607,31 +632,6 @@ shift
 shift
 shift
 set "ARG10=%~1"
-exit /b
-
-:VALIDATE-PARAMS
-set "PARAM_ERR=0"
-
-call :VALIDATE_ONE "%1" TOK_ENCODER encoder 1
-call :VALIDATE_ONE "%2" TOK_AUDIO   audio   2
-call :VALIDATE_ONE "%3" TOK_QUALITY quality 3
-call :VALIDATE_ONE "%4" TOK_CROP    crop    4
-call :VALIDATE_ONE "%5" TOK_FILTER  filter  5
-call :VALIDATE_ONE "%6" TOK_MODE    mode    6
-call :VALIDATE_ONE "%7" TOK_DECODER decoder 7
-call :VALIDATE_ONE "%8" TOK_CHKENC  chkenc  8
-if defined SEEK_ARG (
-    set "SEEK_ARG_OK=0"
-    if /i "!SEEK_ARG!"=="seek" set "SEEK_ARG_OK=1"
-    if /i "!SEEK_ARG:~0,5!"=="seek=" set "SEEK_ARG_OK=1"
-    if "!SEEK_ARG_OK!"=="1" (
-        call :VALIDATE_SEEK "!SEEK_ARG!"
-    ) else (
-        set "ERR_MSG=Invalid argument '!SEEK_ARG!' at position 9. Use seek=<hh:mm:ss.ms>, e.g. seek=00:00:30.989"
-        goto :PARAM_ERROR
-    )
-)
-
 exit /b
 
 :PARAM_ERROR
@@ -820,10 +820,12 @@ powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%PS_SCR
 set "RC=%ERRORLEVEL%"
 
 if exist "%PS_SET_FILE%" call "%PS_SET_FILE%"
-
 %DBG% RUN_PROBE: RC=%RC%
 %DBG% RUN_PROBE: NVEnc_Crop=%NVEnc_Crop%
 %DBG% RUN_PROBE: NVEnc_Res=%NVEnc_Res%
+%DBG% RUN_PROBE: PROBE_CROP_RECT=%PROBE_CROP_RECT%
+%DBG% RUN_PROBE: PROBE_REJECT=%PROBE_REJECT%
+
 
 if exist "%PS_SCRIPT%" del /F "%PS_SCRIPT%"
 if exist "%PS_SET_FILE%" del /F "%PS_SET_FILE%"

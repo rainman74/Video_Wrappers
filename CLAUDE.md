@@ -11,9 +11,9 @@ Monorepo für zwei Encoding-Wrapper plus gemeinsame Hilfsskripte. Dieses Dokumen
 ├─ test.mkv                      (gemeinsame Testdatei, 1280x720)
 ├─ .___PUSH___.cmd               (lokal, nicht versioniert: Deploy + Commit/Push)
 ├─ nvencc\
-│  └─ nvencc64_wrapper.cmd       (1286 Zeilen)
+│  └─ nvencc64_wrapper.cmd       (1288 Zeilen)
 ├─ ffmpeg\
-│  ├─ ffmpeg_wrapper.cmd         (1310 Zeilen)
+│  ├─ ffmpeg_wrapper.cmd         (1315 Zeilen)
 │  ├─ ffmpeg_audio_converter.cmd
 │  ├─ ffmpeg_avs.cmd
 │  └─ ffmpeg_video_converter.cmd

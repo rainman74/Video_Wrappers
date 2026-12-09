@@ -506,8 +506,6 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
 				set "crop_y=%%b"
 			)
 		)
-		%DBG% RUN_PROBE: RC=!PROBE_OK!
-		%DBG% RUN_PROBE: FFmpeg_Crop=!crop_x!:!crop_y!
 
 		set "VF_CHAIN="
 		if defined CROP_VAL set "VF_CHAIN=!CROP_VAL!"
@@ -527,9 +525,11 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
 
 		if "!IS_AVS!"=="0" mediainfo --Inform="General;%%Duration/String2%% - %%FileSize/String4%%" "%%I"
 
-		%DBG% FFmpeg parameters:
+		%DBG% Parameters:
 		%DBG%   CROP   = "!CROP_VAL!"
 		%DBG%   FILTER = "!VF_PARAM!"
+		%DBG%   MODE   = "!MODE!"
+		%DBG%   SEEK   = "!SEEK_PARAM!"
 		%DBG%   AUDIO  = "!AUDIO!"
 
 		if not defined SKIP_FILE (
@@ -852,6 +852,11 @@ powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%PS_SCR
 set "RC=%ERRORLEVEL%"
 
 if exist "%PS_SET_FILE%" call "%PS_SET_FILE%"
+%DBG% RUN_PROBE: RC=%RC%
+%DBG% RUN_PROBE: NVEnc_Crop=%NVEnc_Crop%
+%DBG% RUN_PROBE: NVEnc_Res=%NVEnc_Res%
+%DBG% RUN_PROBE: PROBE_CROP_RECT=%PROBE_CROP_RECT%
+%DBG% RUN_PROBE: PROBE_REJECT=%PROBE_REJECT%
 
 if exist "%PS_SCRIPT%" del /F "%PS_SCRIPT%"
 if exist "%PS_SET_FILE%" del /F "%PS_SET_FILE%"
