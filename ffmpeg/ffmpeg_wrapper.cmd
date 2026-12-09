@@ -1221,90 +1221,90 @@ exit $ExitCode
 
 #PS_EDIT_TAGS_BEGIN#
 param(
-	[string]$VideoFile,
-	[string]$SetFile
+    [string]$VideoFile,
+    [string]$SetFile
 )
 $ErrorActionPreference='Stop'
 $j=& mkvmerge.exe -J "$VideoFile" | ConvertFrom-Json
 $actions=@()
 function IsPureLang($n){
-	if([string]::IsNullOrWhiteSpace($n)){return $false}
-	$n -match '^(?i)(Deutsch|Englisch|German|English|French|Stereo|Surround)$'
+    if([string]::IsNullOrWhiteSpace($n)){return $false}
+    $n -match '^(?i)(Deutsch|Englisch|German|English|French|Stereo|Surround)$'
 }
 function IsFullWord($n){
-	$n -match '^(?i)full$'
+    $n -match '^(?i)full$'
 }
 function NormalizeName($n){
-	if([string]::IsNullOrWhiteSpace($n)){return $null}
-	if($n -match '(?i)sdh'){ return 'SDH' }
-	if($n -match '(?i)forced'){ return 'Forced' }
-	return $null
+    if([string]::IsNullOrWhiteSpace($n)){return $null}
+    if($n -match '(?i)sdh'){ return 'SDH' }
+    if($n -match '(?i)forced'){ return 'Forced' }
+    return $null
 }
 $audioGer=@()
 foreach($t in $j.tracks){
-	if($t.type -eq 'audio' -and $t.properties.language -match '^(?i)(ger|deu)$'){
-		$audioGer+=$t
-	}
+    if($t.type -eq 'audio' -and $t.properties.language -match '^(?i)(ger|deu)$'){
+        $audioGer+=$t
+    }
 }
 $defaultAudioNum=$null
 if($audioGer.Count -gt 0){
-	$defaultAudioNum=$audioGer[0].properties.number
+    $defaultAudioNum=$audioGer[0].properties.number
 }
 $forcedDone = $false
 foreach($t in $j.tracks){
-	$num=$t.properties.number
-	$type=$t.type
-	$name=$t.properties.track_name
-	if($type -eq 'video'){
-		$actions+="--edit track:$num --set language=und --set flag-default=0 --set flag-forced=0 --delete name"
-		continue
-	}
-	if($type -eq 'audio'){
-		$actions+="--edit track:$num --set flag-forced=0"
-		if($num -eq $defaultAudioNum){
-			$actions+="--edit track:$num --set flag-default=1"
-		}else{
-			$actions+="--edit track:$num --set flag-default=0"
-		}
-		if(-not [string]::IsNullOrWhiteSpace($name)){
-			$normalizedName = NormalizeName $name
-			if($null -ne $normalizedName){
-				$actions+="--edit track:$num --set name=$normalizedName"
-			}elseif(IsPureLang $name){
-				$actions+="--edit track:$num --delete name"
-			}elseif(IsFullWord $name){
-				$actions+="--edit track:$num --delete name"
-			}
-		}
-		continue
-	}
-	if($type -eq 'subtitles'){
-		$isForced = $false
-		if($t.properties.forced_track -eq $true){ $isForced = $true }
-		if($name -match '(?i)forced'){ $isForced = $true }
-	
-		if($isForced){
-			if(-not $forcedDone){
-				$actions+="--edit track:$num --set flag-default=1 --set flag-forced=1"
-				$forcedDone = $true
-			} else {
-				$actions+="--edit track:$num --set flag-default=0 --set flag-forced=1"
-			}
-		} else {
-			$actions+="--edit track:$num --set flag-default=0 --set flag-forced=0"
-		}
-		if(-not [string]::IsNullOrWhiteSpace($name)){
-			$normalizedName = NormalizeName $name
-			if($null -ne $normalizedName){
-				$actions+="--edit track:$num --set name=$normalizedName"
-			}elseif(IsPureLang $name){
-				$actions+="--edit track:$num --delete name"
-			}elseif(IsFullWord $name){
-				$actions+="--edit track:$num --delete name"
-			}
-		}
-		continue
-	}
+    $num=$t.properties.number
+    $type=$t.type
+    $name=$t.properties.track_name
+    if($type -eq 'video'){
+        $actions+="--edit track:$num --set language=und --set flag-default=0 --set flag-forced=0 --delete name"
+        continue
+    }
+    if($type -eq 'audio'){
+        $actions+="--edit track:$num --set flag-forced=0"
+        if($num -eq $defaultAudioNum){
+            $actions+="--edit track:$num --set flag-default=1"
+        }else{
+            $actions+="--edit track:$num --set flag-default=0"
+        }
+        if(-not [string]::IsNullOrWhiteSpace($name)){
+            $normalizedName = NormalizeName $name
+            if($null -ne $normalizedName){
+                $actions+="--edit track:$num --set name=$normalizedName"
+            }elseif(IsPureLang $name){
+                $actions+="--edit track:$num --delete name"
+            }elseif(IsFullWord $name){
+                $actions+="--edit track:$num --delete name"
+            }
+        }
+        continue
+    }
+    if($type -eq 'subtitles'){
+        $isForced = $false
+        if($t.properties.forced_track -eq $true){ $isForced = $true }
+        if($name -match '(?i)forced'){ $isForced = $true }
+    
+        if($isForced){
+            if(-not $forcedDone){
+                $actions+="--edit track:$num --set flag-default=1 --set flag-forced=1"
+                $forcedDone = $true
+            } else {
+                $actions+="--edit track:$num --set flag-default=0 --set flag-forced=1"
+            }
+        } else {
+            $actions+="--edit track:$num --set flag-default=0 --set flag-forced=0"
+        }
+        if(-not [string]::IsNullOrWhiteSpace($name)){
+            $normalizedName = NormalizeName $name
+            if($null -ne $normalizedName){
+                $actions+="--edit track:$num --set name=$normalizedName"
+            }elseif(IsPureLang $name){
+                $actions+="--edit track:$num --delete name"
+            }elseif(IsFullWord $name){
+                $actions+="--edit track:$num --delete name"
+            }
+        }
+        continue
+    }
 }
 [System.IO.File]::WriteAllText($SetFile, "SET EDIT_ACTIONS=$($actions -join ' ')", [System.Text.Encoding]::ASCII)
 #PS_EDIT_TAGS_END#
