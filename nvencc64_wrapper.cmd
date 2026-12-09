@@ -1078,7 +1078,7 @@ if ($ExitCode -eq 0) {
 # --- 3) cropdetect at the three positions --------------------------------
 if ($ExitCode -eq 0) {
     foreach ($Time in $ProbeTimes) {
-        $out = & $ffmpegCmd -ss $Time -i $VideoFile -t 5 -vf "cropdetect=limit=24:round=2:reset=0" -f null - 2>&1
+        $out = & $ffmpegCmd -ss $Time -i $VideoFile -t 5 -vf "cropdetect=limit=20:round=2:reset=0" -f null - 2>&1
         $m = [regex]::Matches($out,"crop=(\d+:\d+:\d+:\d+)") | Select-Object -Last 1
         if ($m) {
             $c = ($m.Value -replace 'crop=','') -split ':'

@@ -294,7 +294,7 @@ Bestehende Tokens (`696`–`1040` inkl. `920`, `1348`–`1800`, `c1`–`c6`) unv
 - `RESIZE_REQUIRED`/`FILTER_HAS_RESIZE` unverändert: im AUTO-Pfad wird kein `--vpp-resize spline36` injiziert (D2 bleibt gültig).
 - **ngx-vsr + AUTO:** kein Abbruch, aber NVEncC meldet `resolution change: normalization resize falls back from ngx-vsr to bicubic` — bei 1:1-Ziel greift kein VSR; `:MAIN` gibt zusätzlich eine gelbe Konsolenwarnung aus (`VSR filter combined with auto-crop …`). Für echten VSR-Effekt explizites Resize-Token nötig.
 - **`--avhw` + Links-Crop:** Die NVEncC-Hilfe behauptet „left crop is unavailable with avhw reader"; in 9.41 empirisch geprüft (Auto 960x720/1440x1080 und manuelle Tokens `h960`/`1440`, Default-Decoder `hw`): Crop wird korrekt angewandt (`crop: 160,0,160,0` bzw. `240,0,240,0`), kein Fehler, **kein `avsw`-Fallback nötig**; auch 10-bit-Quelle + Token `1440` funktioniert mit `--avhw`. Kein automatischer Decoder-Wechsel implementiert.
-- **Bekannte Grenze (10-bit):** `cropdetect` mit `limit=24` wertet die rohen 10-bit-Samples aus (Schwarzbalken ≈ 64) → bei 10-bit-Quellen erkennt Auto-Crop keine Balken und geht auf Passthrough; manuelle Tokens funktionieren. Nicht im Scope dieses Feintunings (Fix wäre `format=yuv420p,cropdetect…` oder angepasstes Limit).
+- **Bekannte Grenze (10-bit):** `cropdetect` mit `limit=20` wertet die rohen 10-bit-Samples aus (Schwarzbalken ≈ 64) → bei 10-bit-Quellen erkennt Auto-Crop keine Balken und geht auf Passthrough; manuelle Tokens funktionieren. Nicht im Scope dieses Feintunings (Fix wäre `format=yuv420p,cropdetect…` oder angepasstes Limit).
 
 ### Zweistufige Codec-/Stream-Prüfung (Audio-Reencode-Pfad, 2026-11-27)
 
@@ -312,6 +312,14 @@ Bei `CHECK_ENCODED=1` und passendem Video-Codec wird zusätzlich Audio geprüft 
 - 7 End-to-End-Läufe + Batch-Checks: auto → `1280x536` / `1920x800` / `960x720`; manuell `h536`/`h988`/`h464`/`h960` → korrekte Ausgabedimensionen; **PROBE_REASON-Ausgabe** (`WARNING: Auto-crop rejected (windowbox …)`) inkl. `_Check`-Move; **VSR-Warnung** sichtbar; `hw`-Decoder + Links-Crop (960x720, 1440x1080) ohne Fehler. Im Vpp-Protokoll nur `crop`, kein Resize.
 - Usage/Tokens: `h`-Tokens in der Usage-Liste; unbekannte Tokens (`h999`) werden mit vollständiger Liste abgelehnt.
 - **Audio-Reencode-Pfad (2026-11-27, 8 Fälle):** `mixed_ac3` (aac 6ch → ac3 6ch 384k, ac3 2ch copy), alle Spuren konform/kein Audio/`copy` → Verschieben, `aacs` (aac 6ch → aac 2ch 128k), `eac3` (2ch 320k / 6ch 640k), AVC+eac3 → h264-Copy. Verifikation: **Video-MD5 identisch** (echtes `copy`), keine NVEncC-Ausgabe, Quelle bleibt; Untertitel + Font-Attachment erhalten; MP4 mit Data-Stream (`tmcd`) läuft; normaler Encode-Pfad unverändert. 2-Video-Fall zeigt die o. g. mediainfo-Grenze (normaler Encode).
+- **cropdetect-Schwelle `limit=20` (2026-12-09):** `The Chosen - S06E01` (1920×800, dunkle Szenen) → **Passthrough** `0:0:0:0`/`1920x800` (vorher mit `limit=24` fälschlich `vertical asymmetry (T=46 B=2)`); synthetische echte Balken (140/140) und verrauschte Balken → weiterhin `0:140:0:140`/`1920x800`.
+
+### Reminder / Backlog (nicht implementiert)
+
+Falls `limit=20` in dunklen Szenen weiterhin Fehlalarme erzeugt, sind zwei Eskalationsstufen vorgesehen:
+
+1. **`limit=16`** — nur echte Schwarzwerte (Limited-Range 16 / Full-Range 0); empfindlich gegen Rauschen/Ringing in echten Balken.
+2. **Konsistenzprüfung:** Messfenster verwerfen, wenn `TotalV`/`TotalH` der drei Läufe um mehr als ~4 px streuen; bleibt danach kein plausibles Fenster → **Passthrough statt Reject** (kein `_Check`-Move).
 
 ### Review 2026-11-27 — Lessons Learned (externes Review)
 
