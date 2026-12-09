@@ -923,7 +923,8 @@ cls
 set "USAGE_PARAMS=^<encoder^> [audio] [quality] [crop] [filter] [mode] [decoder] [chkenc] [seek]"
 set "EXAMPLE_PARAMS=hevc ac3 auto auto none none auto false"
 set "EXAMPLE_PARAMS2=hevc ac3 auto none gauss deint"
-set "EXAMPLE_PARAMS3=hevc ac3 auto auto none none auto false seek=00:00:30.989"
+set "EXAMPLE_PARAMS3=hevc ac3 auto 1036"
+set "EXAMPLE_PARAMS4=hevc ac3 auto auto none none auto false seek=00:00:30.989"
 if defined CALLER_NAME (
     set "COMMAND=%CALLER_NAME%"
 ) else (
@@ -951,6 +952,7 @@ echo.
 echo Example: %COMMAND% %EXAMPLE_PARAMS%
 echo Example: %COMMAND% %EXAMPLE_PARAMS2%
 echo Example: %COMMAND% %EXAMPLE_PARAMS3%
+echo Example: %COMMAND% %EXAMPLE_PARAMS4%
 
 endlocal
 goto :END
