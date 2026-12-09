@@ -59,7 +59,7 @@ Batch-Wrapper für `ffmpeg.exe` (NVENC-Hardwareencoding) plus zwei Master-Conver
 
 ## Zweistufige Codec-/Stream-Prüfung (Audio-Reencode-Pfad, 2026-11-27)
 
-Stand `ffmpeg_wrapper.cmd`: **1248 Zeilen** (Stand 2026-11-30). Bei `CHECK_ENCODED=1` (Parameter 8 leer/`def`/`true`) und passendem Video-Codec wird zusätzlich das Audio geprüft: `:SETAUDIO` setzt `AUDIO_MODE` (Z. 93–113), die neue Routine `:CHECK_AUDIO_STREAMS` (Z. 266–313) liest `ffprobe -select_streams a -show_entries stream=index,codec_name,channels -of csv=p=0` und baut `FF_AUDIO_ARGS`/`FF_AUDIO_INFO`.
+Stand `ffmpeg_wrapper.cmd`: **1256 Zeilen** (Stand 2026-12-09). Bei `CHECK_ENCODED=1` (Parameter 8 leer/`def`/`true`) und passendem Video-Codec wird zusätzlich das Audio geprüft: `:SETAUDIO` setzt `AUDIO_MODE` (Z. 93–113), die neue Routine `:CHECK_AUDIO_STREAMS` (Z. 266–313) liest `ffprobe -select_streams a -show_entries stream=index,codec_name,channels -of csv=p=0` und baut `FF_AUDIO_ARGS`/`FF_AUDIO_INFO`.
 
 - **Fall A — `copy`/`copy1`/`copy2`/`copy12`/`copy23`:** `AUDIO_MODE=copy` → unverändertes Verschieben/Muxen nach `_Converted`, `SKIP_FILE=1`; Track-Filter werden bei bereits encodiertem Video ignoriert.
 - **Fall B — `ac3`/`aac`/`eac3` (leer = ac3):** keine Audiospuren **oder** alle Spuren konform → bisheriges Verschieben (`TARGET_DIR`). Mindestens eine Spur abweichend → `TARGET_DIR` bleibt leer, `AUDIO_ONLY_FFMPEG=1` (Entscheidungsmatrix Z. 352–366).
@@ -83,15 +83,16 @@ Optionaler 9. Parameter `seek=<hh:mm:ss.ms>` (alternativ `seek` als 9. Argument 
 
 `:SETCROP` (Z. 114–182) hat jetzt **59 Tokens** wie `nvencc64_wrapper` (`TOK_CROP` Z. 944). Neu 2026-11-30: `43`/`169` (`zscale=w=720:h=540` bzw. `960:540:filter=spline36`), `752`, `920`, `1408`, `1620`, 720p-vertikal `h464 h536 h540 h544 h580 h640 h692`, 720p-Pillarbox `h960 h988 h1080 h1196`. Crop-Werte sind absolute ffmpeg-Crops (`crop=W:H:X:Y`, 1080p- bzw. 720p-Basis); `43`/`169` skalieren per `zscale` spline36. Das Mapping ist **case-insensitiv** für **alle** Token-Parameter (`encoder`, `audio`, `quality`, `crop`, `filter`, `mode`, `decoder`, `chkenc`; `if /i`, z. B. `HEVC` = `hevc`, `1080P` = `1080p`), inkl. der Qualitäts-Fallbacks (`!ACTUAL_Q!`/`!REQ_Q!`); `1440` croppt zentriert (240 px je Seite), `1440f` skaliert wie NVEncC die volle Bildfläche (`zscale=w=1440:h=1080:filter=spline36`).
 
-Auto-Crop (PS-Probe Z. 968–1158, `:RUN_PROBE` Z. 802–839, `:MAIN` Z. 457–488) ist an den NVEncC-Wrapper angeglichen:
+Auto-Crop (PS-Probe Z. 968–1166, `:RUN_PROBE` Z. 802–839, `:MAIN` Z. 457–488) ist an den NVEncC-Wrapper angeglichen:
 
 - **Duale Whitelist:** 1080-Tabelle (TotalV 0/40/44/56/68/120/160/208/264/268/272/276/280/312/328/384) und 1080-Breiten (1348/1408/1420/1440/1480/1500/1620/1764/1772/1780/1788/1792/1800); 720-Tabelle (0/28/80/140/176/184/256) und 720-Breiten (960/988/1080/1196); Auswahl `$Use1080 = Breite ≥1600 oder Höhe ≥1000`.
 - **Proben:** 3 relative Zeitpunkte 15/45/75 % der Laufzeit (min. 0,2 s; Fallback 0,2/0,6/1,0 s) — funktioniert auch bei kurzen Clips (<20 min).
 - **cropdetect-Schwelle:** `limit=20` (seit 2026-12-09; vorher 24) — verhindert Fehlalarme in dunklen Szenen, echte (auch verrauschte) Balken werden weiter erkannt.
-- **Vorprüfungen/Rejects:** ungerade Maße, zu klein (<960×464), SAR ≠ 1:1, Windowbox, vertikale Asymmetrie >10, einseitiger Crop, horizontale Asymmetrie >2, Toleranz über `SnapOver`/`SnapUnder` (4/8), kein Cropdetect-Ergebnis, unplausible Fenster (<50 %).
+- **Vorprüfungen/Rejects:** ungerade Maße, zu klein (<960×464), SAR != 1:1 (Toleranz 0,5 %: 0,995-1,005, z. B. 481:480), Windowbox, vertikale Asymmetrie >10, einseitiger Crop, horizontale Asymmetrie >2, Toleranz über `SnapOver`/`SnapUnder` (4/8), kein Cropdetect-Ergebnis, unplausible Fenster (<50 %).
 - **Contract:** Probe schreibt `SET PROBE_CROP_RECT=W:H:X:Y` bzw. `SET PROBE_REJECT=Grund`; `:RUN_PROBE` liefert `AUTO_RECT`/`PROBE_REASON`; `:MAIN` setzt `CROP_VAL=crop=!AUTO_RECT!` und warnt mit Grund (`WARNING: Auto-crop rejected (…). Moving file to _Check.`; bei AVS weiter ohne Crop). Kein `_Check`-Move bei Erfolg, keine hardcodierte 1920/1080-Basis mehr. PS-Aufruf mit `-NoProfile -NonInteractive` (wie NVEncC).
 - **Tests (2026-11-30):** 84/84 Fälle grün — 51 Tokens (exakte Zielmaße), 30 Auto-Crop-Szenarien (1080/720 letterbox+pillarbox, No-Crop, 7 Rejects mit Grund inkl. No-Cropdetect), 2 Regression (Crop+Filter, zscale), 1 Case-Test (`720P`). Quelle bleibt bei Reject erhalten, `_Check`-Move nur mit Grund.
 - **Tests `limit=20` (2026-12-09):** `The Chosen - S06E01` (1920×800, dunkle Szenen) → `PROBE_CROP_RECT=1920:800:0:0` (vorher mit 24: Reject); synthetische Balken 140/140 (sauber und verrauscht) → `1920:800:0:140`.
+- **Tests SAR-Toleranz (2026-12-09):** `How to Rob A Bank` (1920×1040, SAR 481:480) → `PROBE_CROP_RECT=1920:1040:0:0` (vorher Anamorph-Reject); `51:50`/`64:45` weiterhin Reject.
 
 ### Reminder / Backlog (nicht implementiert)
 
@@ -121,7 +122,7 @@ Falls `limit=20` in dunklen Szenen weiterhin Fehlalarme erzeugt, sind zwei Eskal
 - 2026-11-30: Crop-Mapping auf `if /i` umgestellt (case-insensitiv wie NVEncC, z. B. `1080P` = `1080p`) und `1440f` auf Skalierung der vollen Fläche korrigiert (`zscale=w=1440:h=1080:filter=spline36`, vorher Links-Crop); verifiziert per Großschreibungs-Token und Pixel-Test (rechte Bildkante nach Skalierung vorhanden)
 - 2026-11-30: Auto-Crop-Diagnose 1:1 zu NVEncC: fehlendes Cropdetect-Ergebnis schreibt `SET PROBE_REJECT=no cropdetect result at probe positions` (vorher nur `ExitCode=4`/generische Warnung); Test mit 1-Frame-Quelle → `WARNING: Auto-crop rejected (no cropdetect result at probe positions)`
 - 2026-11-30: Probe-Variablen neutral umbenannt (`PROBE_CROP_RECT`/`PROBE_REJECT` statt der NVEncC-Namen `NVEnc_CropRect`/`NVEnc_Reject`); Smoke (Diagnose-Reject, Auto-Crop, Tokens `800`/`1440f`/`720P`) grün
-- 2026-12-09: `cropdetect`-Schwelle von `limit=24` auf `limit=20` gesenkt (dunkle Szenen wurden als Balken erkannt); Test The Chosen (1920×800) → Passthrough, echte/verrauschte Balken weiter erkannt
+- 2026-12-09: `cropdetect`-Schwelle von `limit=24` auf `limit=20` gesenkt (dunkle Szenen wurden als Balken erkannt); Test The Chosen (1920×800) → Passthrough, echte/verrauschte Balken weiter erkannt; SAR-Toleranz 0,5 % (0,995-1,005, z. B. 481:480) ergänzt (How to Rob A Bank 1920×1040 → Passthrough)
 - 2026-11-30: `:RUN_PROBE`-PowerShell-Aufruf 1:1 zu NVEncC mit `-NoProfile -NonInteractive`
 - 2026-11-30: **alle** Token-Mappings case-insensitiv (`if /i` für `encoder`/`audio`/`quality`/`crop`/`filter`/`mode`/`decoder`/`chkenc`, inkl. Qualitäts-Fallbacks); Großschreibungs-Smoke (`HEVC AC3 HQ NONE GAUSS DEINT SW TRUE`) grün
 - 2026-11-30: Optionaler Parameter 9 `seek=<hh:mm:ss.ms>` analog `nvencc64_wrapper` (Parsing via `:GET_ARG10`, Validierung `:VALIDATE_SEEK`, `-ss` vor `-i` in Haupt-Encode und Audio-Reencode-Pfad, Usage/Beispiel); Tests: 30 s → 20 s (`seek=10`), 25 s (`SEEK=00:00:05`), ungültig/fehlend → ERROR
