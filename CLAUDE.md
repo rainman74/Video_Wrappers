@@ -1,46 +1,160 @@
 # Projekt: Video_Wrappers (Monorepo)
 
-Monorepo für die Encoding-Wrapper und gemeinsamen Hilfsskripte. Es entstand am 2026-12-09 aus den Repos `NVEncC64_Wrapper` und `FFmpeg_Wrapper`; das FFmpeg-Repo wurde per `git subtree` unter `ffmpeg\` eingemergt.
+Monorepo für zwei Encoding-Wrapper plus gemeinsame Hilfsskripte. Entstanden am **2026-12-09** aus den Repos `NVEncC64_Wrapper` und `FFmpeg_Wrapper`; das FFmpeg-Repo wurde per `git subtree` unter `ffmpeg\` eingemergt (volle Historie). Dieses Dokument ist die **einzige CLAUDE.md** und gilt für das gesamte Repo.
 
 ## Struktur
 
 ```
 \
-├─ README.md, CLAUDE.md          (diese Monorepo-Doku)
-├─ .___PUSH___.cmd              (lokaler Deploy + Commit/Push, nicht versioniert)
-├─ test.mkv                     (gemeinsame Testdatei)
-├─ nvencc\                      (NVEncC-Wrapper + nvencc\README.md, nvencc\CLAUDE.md)
-├─ ffmpeg\                      (FFmpeg-Wrapper/Converter + ffmpeg\README.md, ffmpeg\CLAUDE.md)
-└─ shared\                      (clean-all, encode-all, move-all)
+├─ README.md                     (Monorepo-Übersicht)
+├─ CLAUDE.md                     (diese Datei)
+├─ test.mkv                      (gemeinsame Testdatei, 1920x1080/30 s)
+├─ .___PUSH___.cmd               (lokal, nicht versioniert: Deploy + Commit/Push)
+├─ nvencc\
+│  ├─ nvencc64_wrapper.cmd       (1274 Zeilen)
+│  └─ README.md                  (Nutzer-Doku, Tokens, Beispiele)
+├─ ffmpeg\
+│  ├─ ffmpeg_wrapper.cmd         (1256 Zeilen)
+│  ├─ ffmpeg_audio_converter.cmd
+│  ├─ ffmpeg_avs.cmd
+│  ├─ ffmpeg_video_converter.cmd
+│  └─ README.md                  (Nutzer-Doku, Tokens, Beispiele)
+└─ shared\
+   ├─ clean-all.cmd
+   ├─ encode-all.cmd
+   └─ move-all.cmd
 ```
 
-## Doku
-
-- **NVEncC:** `nvencc\CLAUDE.md` — Wrapper-Details, Tokens, Auto-Crop, Audio-Reencode, Tests, Dead-Code-Liste.
-- **FFmpeg:** `ffmpeg\CLAUDE.md` — Wrapper/Converter, Tokens, Auto-Crop, Tests.
-- Beide Modul-Dokumente sind maßgeblich für ihren Bereich; dieses Root-Dokument regelt nur Monorepo/Deployment.
+- Zielplattform: **Windows 11**, cmd.exe, PowerShell 5.1+.
+- `test.mkv` ist die einzige Testdatei; keine Kopien in den Modulordnern.
+- `.backup\` ist lokal/ignoriert; die alte NVEncC-Basis liegt in `nvencc\.backup\`.
 
 ## Deployment (Pflichtschritt)
 
-`.___PUSH___.cmd` im Repo-Root ausführen. Es kopiert:
+`.___PUSH___.cmd` im Repo-Root ausführen:
 
 ```
-shared\*.cmd   -> %CMDPATH%\bin\
-nvencc\*.cmd   -> %CMDPATH%\bin\
-ffmpeg\*.cmd   -> %CMDPATH%\bin\
+shared\*.cmd  -> %CMDPATH%\bin\
+nvencc\*.cmd  -> %CMDPATH%\bin\
+ffmpeg\*.cmd  -> %CMDPATH%\bin\
 ```
 
-danach `git add .`, Commit „Updates“, `git push`. **Jede Änderung an einer `.cmd` sofort syncen** — der Alltag ruft ausschließlich die `bin`-Kopien auf.
+danach `git add .`, Commit „Updates", `git push`. **Jede Änderung an einer `.cmd` sofort syncen** — der Alltag ruft ausschließlich die `bin`-Kopien auf. Reiner Sync ohne Commit: die drei `xcopy`-Zeilen aus `.___PUSH___.cmd` ausführen.
 
 ## Konventionen
 
-- Neue Wrapper-/Converter-Skripte in den jeweiligen Modulordner legen, nicht ins Root.
-- Gemeinsame Skripte (clean-all/encode-all/move-all) nach `shared\`.
-- `test.mkv` bleibt die einzige gemeinsame Testdatei (keine Kopien in den Modulordnern).
-- `.backup\`-Ordner sind lokal und werden nicht versioniert.
-- `. ___PUSH___.cmd` und `. ___CLAUDE___.cmd` sind lokal (in `.gitignore`).
-- Doku bei Codeänderungen mitpflegen; Modul-Doku bleibt in `nvencc\` bzw. `ffmpeg\`.
+- Neue Wrapper/Converter in den jeweiligen Modulordner; gemeinsame Skripte nach `shared\`.
+- Neue Tokens: immer in `TOK_*` **und** als Branch in der passenden `:SETxxx`-Routine; Usage-Liste und README mitpflegen.
+- Auto-Crop-/Reject-Änderungen: Schwellen als geschlossene Partition definieren, Grenzwerte ±1 px testen, Reject-Grund bis zur Konsole propagieren.
+- Doku bei Codeänderungen mitpflegen; Nutzer-Doku bleibt in den Modul-READMEs.
+- `.___PUSH___.cmd`/`.___CLAUDE___.cmd` sind lokal (`.gitignore`).
+- GitHub-Repo: `rainman74/Video_Wrappers` (vormals `NVEncC64_Wrapper`); `rainman74/FFmpeg_Wrapper` ist archiviert.
 
-## GitHub
+## NVEncC-Wrapper (`nvencc\nvencc64_wrapper.cmd`)
 
-Repo: `rainman74/Video_Wrappers` (vormals `NVEncC64_Wrapper`). Das alte `rainman74/FFmpeg_Wrapper` ist archiviert.
+Wrapper um `nvencc64.exe` 9.41; HEVC/H.264/AV1, Auto-Crop, Filter/Mode, Audio-Reencode.
+
+### Pfad-/Modell-Setup
+```
+set "VFX_MODEL_DIR=%CMDPATH%\bin\nvvfx_models"
+set "ONNX_MODEL_DIR=%CMDPATH%\bin\onnx_models"
+set "NV_FLAGS=--vpp-onnx-model-dir "%ONNX_MODEL_DIR%" --vpp-nvvfx-model-dir "%VFX_MODEL_DIR%""
+```
+Voraussetzung: `%CMDPATH%` zeigt auf das Verzeichnis mit `bin\nvvfx_models` und `bin\onnx_models` (i. d. R. `D:\Apps\Commands`). Wrapper ist **nicht** skript-relativ.
+
+### Tokens (Stand 2026-12-09)
+- `TOK_ENCODER` 5, `TOK_AUDIO` 9, `TOK_QUALITY` 6, `TOK_CROP` **59**, `TOK_FILTER` 32, `TOK_MODE` 27, `TOK_DECODER` 4, `TOK_CHKENC` 3, `TOK_SEEK` 1.
+- Crop-Tokens (Auszug): `none`, `auto`; `696`–`1040` = reiner V-Crop; `920` = `--crop 0,80,0,80` (1920x920); `1440` = `--crop 240,0,240,0 --output-res 1440x1080`, `1440f` nur Resize; Seiten-Crops `1348`–`1800` inkl. `1772`; HD-Tokens `h464`–`h1196`; `c1`–`c6` reserviert.
+- Filter/Mode: u. a. `smooth`, `nlmeans`, `gauss`, `bm3d`, `vsr*`, `deHalo*`, `vhsRestore`, `deint`, `ivtc`, `rtgmc*`, `framegen*`, `hdrToSDR*`.
+- Usage ist for-Loop-basiert (~250 ms statt ~870 ms mit früherer goto-Schleife); `TOK_SEEK` wird separat behandelt, damit `=` nicht als Trenner wirkt.
+
+### Auto-Crop (PS-Probe)
+- 3 relative Zeitpunkte 15/45/75 % (Clips <1,5 s: 0.2/0.6/1.0 s), 5-s-Fenster, Median.
+- `cropdetect=limit=20:round=2:reset=0` (seit 2026-12-09; vorher 24) — dunkle Szenen erzeugen keine Fehlbalken mehr.
+- Tabellen: Full-HD (`Breite ≥1600` oder `Höhe ≥1000`) `$StandardResolutions1080`/`$StandardWidths1080`; HD `$StandardResolutions720`/`$StandardWidths720`.
+- Snap-Fenster: Über-Crop ≤4 px, Unter-Crop ≤8 px; außerhalb → Reject (Exit 8) → `_Check`.
+- Schwellen: Passthrough `TotalV ≤4` **und** `TotalH ≤10`; Pillarbox `TotalV ≤4`; Windowbox `TotalV >4` **und** `TotalH >10`; horizontale Asymmetrie nur `TotalH >10` und `TotalV ≤4`.
+- **SAR-Toleranz:** `SAR != 1:1|0:1` wird abgelehnt, **außer** der SAR liegt in `0,995–1,005` (`$SarTolerance = 0.005`). Beispiel: 1920×1040 mit SAR 481:480 (DAR 1,85) → Passthrough `0:0:0:0`/`1920x1040`. Echte Anamorphie (z. B. 64:45, 51:50) bleibt Reject.
+- Reject-Grund: `SET NVEnc_Reject=<Grund>` → `:RUN_PROBE` → `PROBE_REASON` → `WARNING: Auto-crop rejected (<Grund>)`; Datei nach `_Check`.
+- Ungerade Crop-Offsets sind erlaubt (kein Mod2-Reject); 10-bit-Quellen sind bei Auto-Crop weiterhin eine bekannte Grenze (rohe Samples).
+
+### Audio-Reencode (`CHECK_ENCODED=1`)
+- `AUDIO_MODE=copy*` → Verschieben/Muxen wie bisher, Track-Filter ignoriert.
+- Ziel-Codec `ac3`/`aac`/`aacs`/`eac3`: nur abweichende Spuren werden per FFmpeg neu kodiert (Video `copy`); konforme Spuren `copy`.
+- Regeln: ac3 2ch 192k / >2ch 384k (`-ac:a:<idx> 6`); aac 2ch 128k / >2ch 256k; aacs immer aac 2ch 128k; eac3 2ch 320k / >2ch 640k.
+- Ausgabe `_Converted\<Name>.part.mkv`, Rename erst nach Erfolg; Quelle bleibt bei Fehler stehen.
+
+### HD/Full-HD-Fassung
+- Full-HD inkl. nativ gecroppter Derivate (`1920x800`), HD (`1280x720`, `1280x536`, `960x720`, `1440x1080`).
+- `--crop` + `--output-res` auf gecroppte Größe ⇒ keine Skalierung; SAR 1:1.
+- `--avhw` + Links-Crop empirisch geprüft (9.41): funktioniert, kein `avsw`-Fallback nötig.
+- VSR + Auto-Crop: Hinweis/Warnung, echter VSR nur mit explizitem Resize-Token.
+
+### Tests NVEncC
+- 43 PS-Unit-Fälle (Letterbox/Pillarbox, Snap-Kanten, Rejects, Anamorph, Windowbox, 1-s-Clip, `TotalV=4`-Rauschen, `TotalH=10`).
+- E2E: `auto` → `1280x536`/`1920x800`/`960x720`; `h536`/`h988`/`h464`/`h960`; Reject-/VSR-/`PROBE_REASON`-Ausgabe; Audio-Reencode 8 Fälle.
+- 2026-12-09: `limit=20` (The Chosen 1920×800 → Passthrough) und SAR-Toleranz (How to Rob A Bank 1920×1040 → Passthrough; 51:50/64:45 Reject).
+
+### Rollback NVEncC
+```
+git show a145433:nvencc64_wrapper.cmd > nvencc\nvencc64_wrapper.cmd
+```
+Stand ohne Part-Handling: Commit `a145433`.
+
+## FFmpeg-Wrapper (`ffmpeg\`)
+
+### Dateien
+- `ffmpeg_wrapper.cmd` — Haupt-Wrapper (Encoder/Audio/Qualität/Crop/Filter/Mode/Decoder, `_Converted`/`_Check`, EDIT_TAGS/REMUX).
+- `ffmpeg_audio_converter.cmd`, `ffmpeg_avs.cmd`, `ffmpeg_video_converter.cmd` — Master-Converter (Audio, AviSynth, Video).
+
+### Tokens/Aufruf
+`ffmpeg_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chkenc] [seek=<hh:mm:ss.ms>]`
+- Crop-Tokens wie NVEncC (59), aber eigene Umsetzung: `crop=…` bzw. `zscale=…:filter=spline36` für Resize-Profile (`720*`, `1080*`, `2160*`, `43`, `169`).
+- `1440f` skaliert die volle Fläche (`zscale=w=1440:h=1080`), `1440` croppt zentriert.
+- Case-insensitiv (`if /i`) für alle Token-Parameter.
+
+### Auto-Crop (Parität zu NVEncC)
+- PS-Probe mit dualen 1080/720-Tabellen, relativen Probe-Zeiten, `cropdetect=limit=20`.
+- Contract: `SET PROBE_CROP_RECT=W:H:X:Y` bzw. `SET PROBE_REJECT=Grund`; `:RUN_PROBE` liefert `AUTO_RECT`/`PROBE_REASON`.
+- Schwellen/Rejects wie NVEncC, inkl. **SAR-Toleranz 0,995–1,005**.
+- Tests: 84/84 (Tokens, 30 Auto-Crop-Szenarien, Rejects, Regression, Case); 2026-12-09 zusätzlich `limit=20` (The Chosen/Balken) und SAR-Toleranz (How to Rob A Bank).
+
+### Rollback FFmpeg
+```
+git show 803938d:ffmpeg_audio_converter.cmd > ffmpeg\ffmpeg_audio_converter.cmd
+# analog für ffmpeg_video_converter.cmd, ffmpeg_wrapper.cmd, ffmpeg_avs.cmd
+```
+Stand ohne Part-Handling: Commit `803938d`.
+
+## Gemeinsame Hilfsskripte (`shared\`)
+
+- `encode-all.cmd` — Batch-Lauf: `nvencc64_wrapper hevc ac3 auto auto` im aktuellen Ordner, dann `HQ`/`LQ`/`HEVC` und `_Various`.
+- `move-all.cmd` — verschiebt fertige Dateien in Film-/Serienordner; Serien-Heuristik `S[0-9][0-9]`/`S[0-9]E[0-9]`; keine `.checked`-Marker mehr.
+- `clean-all.cmd` — sortiert lose Dateien/Sidecars in Filmordner; Policy „lose Datei gewinnt"; Vorsicht bei `<Titel> (1).mkv`.
+
+Alle drei werden wie die Wrapper nach `%CMDPATH%\bin\` deployt.
+
+## Übergreifend: Abbruch-/CTRL+C-Sicherheit
+
+- Ausgabe zuerst als `_Converted\<Name>.part.mkv`, Rename erst nach Erfolg.
+- Fehler/Abbruch: Teil-Ausgabe löschen, `WARNING: Encoding failed or cancelled. Source not moved.`, **kein** `_Check`-Move.
+- Exitcode: `set "RC=!ERRORLEVEL!"` + `if not "!RC!"=="0"` (erkennt auch `0xC000013A`).
+- `_Check` nur für echte Vorprüf-Fehler (Codec nicht erkannt, Probe fehlgeschlagen/Reject).
+- Beim Start alte `_Converted\*.part.mkv`-Reste löschen.
+
+## Toter Code / bekannte Reste
+
+- NVEncC: `FOUND` (nie gelesen), tote `:EDIT_TAGS_CLEANUP`-Marke, `set /a E=E`, tote Bedingungen (`CROP!="--crop 0,0,0,0"`, `SEEK_ARG=="seek"`, `defined FF_STREAMS`), `CROP_L`/`CROP_R`; `%DBG%`/`:DEBUG` bewusst behalten (47 Stellen).
+- `PS_STATUS_FILE` ist ein immer noch ungenutzter Diagnosekanal (Reject-Grund läuft heute über `PROBE_REASON`).
+- FFmpeg: aktuell kein toter Code bekannt (2026-11-30 entfernt: `RESIZE_PARAM`/`RESIZE_REQUIRED`/`FILTER_HAS_*`, `AUTO_RES_*`, `FOUND`).
+
+## Tests gesamt
+
+- `test.mkv` (1920×1080, 30 s) als gemeinsame Testdatei.
+- Beide Wrapper: Usage, Token `920`, `auto`-Crop (synthetische Balken), Reject-Fälle, Audio-Reencode.
+- Vor jedem Push: `bin`-Hashes prüfen (`nvencc64_wrapper.cmd`, `ffmpeg_wrapper.cmd`, `clean-all`, `encode-all`, `move-all`).
+
+## GitHub / Historie
+
+- Monorepo: `rainman74/Video_Wrappers`; Tags der NVEncC-Historie (`1.0`–`3.1`) bleiben erhalten.
+- `FFmpeg_Wrapper` wurde per `git subtree` integriert; das alte Repo `rainman74/FFmpeg_Wrapper` ist archiviert.
