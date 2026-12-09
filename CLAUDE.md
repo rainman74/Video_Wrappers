@@ -129,7 +129,7 @@ Stand ohne Part-Handling: Commit `803938d`.
 ## Gemeinsame Hilfsskripte (`shared\`)
 
 - `encode-all.cmd` — Batch-Lauf: `nvencc64_wrapper hevc ac3 auto auto` im aktuellen Ordner, dann `HQ`/`LQ`/`HEVC` und `_Various`.
-- `move-all.cmd` — verschiebt fertige Dateien in Film-/Serienordner; Ziele aus `MOVE_FILME`/`MOVE_SERIEN` (lokale `bin\move-all.local`, vom Deploy-Skript erzeugt); Serien-Heuristik `S[0-9][0-9]`/`S[0-9]E[0-9]`; keine `.checked`-Marker mehr.
+- `move-all.cmd` — verschiebt fertige Dateien in Film-/Serienordner; die Pfad-Platzhalter `@MOVE_FILME@`/`@MOVE_SERIEN@` werden beim Deployment durch die Werte aus `.___PUSH___.cmd` ersetzt; Serien-Heuristik `S[0-9][0-9]`/`S[0-9]E[0-9]`; keine `.checked`-Marker mehr.
 - `clean-all.cmd` — sortiert lose Dateien/Sidecars in Filmordner; Policy „lose Datei gewinnt"; Vorsicht bei `<Titel> (1).mkv`.
 
 Alle drei werden wie die Wrapper nach `%CMDPATH%\bin\` deployt.
@@ -152,7 +152,7 @@ Alle drei werden wie die Wrapper nach `%CMDPATH%\bin\` deployt.
 
 - `test.mkv` (1280×720) als gemeinsame Testdatei.
 - Beide Wrapper: Usage, Token `920`, `auto`-Crop (synthetische Balken), Reject-Fälle, Audio-Reencode.
-- Vor jedem Push: `bin`-Hashes prüfen (`nvencc64_wrapper.cmd`, `ffmpeg_wrapper.cmd`, `clean-all`, `encode-all`, `move-all`).
+- Vor jedem Push: `nvencc64_wrapper.cmd`, `ffmpeg_wrapper.cmd`, `clean-all.cmd` und `encode-all.cmd` hash-identisch prüfen; `move-all.cmd` wird beim Deployment mit den echten Pfaden erzeugt (bewusst nicht hash-identisch).
 
 ## GitHub
 

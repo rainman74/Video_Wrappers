@@ -283,7 +283,7 @@ Aktiviert detaillierte Ausgabe der Crop-Erkennung, Encoder-Parameter und Zwische
 | Skript | Aufgabe |
 |--------|---------|
 | `encode-all.cmd` | Batch-Lauf: `nvencc64_wrapper hevc ac3 auto auto` im aktuellen Ordner, danach `HQ`/`LQ`/`HEVC` und `_Various` (NVEncC-Wrapper) |
-| `move-all.cmd` | verschiebt fertige `_Converted`-Dateien in die über `MOVE_FILME`/`MOVE_SERIEN` (aus `move-all.local`) konfigurierten Film-/Serienordner; Serien-Heuristik `S[0-9][0-9]`/`S[0-9]E[0-9]` |
+| `move-all.cmd` | verschiebt fertige `_Converted`-Dateien in Film-/Serienordner; die Pfade werden beim Deployment aus `.___PUSH___.cmd` eingesetzt; Serien-Heuristik `S[0-9][0-9]`/`S[0-9]E[0-9]` |
 | `clean-all.cmd` | räumt lose Sidecars in Filmordnern auf („lose Datei gewinnt") und verschiebt Nachzügler; keine Log-Meldungen |
 
 > `clean-all.cmd` nicht laufen lassen, solange Download/Kopie läuft: Bei `<Titel> (1).mkv` wird das Original gelöscht und die Kopie umbenannt.
