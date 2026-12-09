@@ -81,14 +81,19 @@ ffmpeg_wrapper    <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [
 
 ### quality (Position 3)
 
-| Stufe | NVEncC HEVC | NVEncC H.264 | FFmpeg HEVC | FFmpeg H.264 | FFmpeg AV1 |
-|-------|-------------|--------------|-------------|--------------|------------|
-| `uhq` | 24 | 20 | 22 | 20 | 22 |
-| `hq` | 26 | 22 | 24 | 22 | 24 |
-| `def` (default) | 28 | 24 | 26 | 24 | 26 |
-| `lq` | 30 | 26 | 28 | 26 | 28 |
-| `ulq` | 32 | 28 | 30 | 28 | 30 |
-| `auto` | Automatisch anhand Jahr im Dateinamen: `(19xx)` → hq, `(20xx)` → def, sonst def | | | | |
+<table>
+<thead>
+<tr><th>Stufe</th><th>NVEncC HEVC</th><th>NVEncC H.264</th><th>FFmpeg HEVC</th><th>FFmpeg H.264</th><th>FFmpeg AV1</th></tr>
+</thead>
+<tbody>
+<tr><td><code>uhq</code></td><td>24</td><td>20</td><td>22</td><td>20</td><td>22</td></tr>
+<tr><td><code>hq</code></td><td>26</td><td>22</td><td>24</td><td>22</td><td>24</td></tr>
+<tr><td><code>def</code> (default)</td><td>28</td><td>24</td><td>26</td><td>24</td><td>26</td></tr>
+<tr><td><code>lq</code></td><td>30</td><td>26</td><td>28</td><td>26</td><td>28</td></tr>
+<tr><td><code>ulq</code></td><td>32</td><td>28</td><td>30</td><td>28</td><td>30</td></tr>
+<tr><td><code>auto</code></td><td colspan="5">Automatisch anhand Jahr im Dateinamen: <code>(19xx)</code> → hq, <code>(20xx)</code> → def, sonst def</td></tr>
+</tbody>
+</table>
 
 > NVEncC nutzt für AV1 dieselben Stufen wie HEVC.
 
