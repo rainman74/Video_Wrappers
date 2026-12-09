@@ -951,7 +951,7 @@ echo.
 echo Example: %COMMAND% %EXAMPLE_PARAMS%
 echo Example: %COMMAND% %EXAMPLE_PARAMS2%
 echo Example: %COMMAND% %EXAMPLE_PARAMS3%
-REM echo.
+
 endlocal
 goto :END
 
