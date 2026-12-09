@@ -920,7 +920,7 @@ endlocal & exit /b
 :USAGE
 setlocal EnableDelayedExpansion
 cls
-set "USAGE_PARAMS=^<encoder^> [audio=ac3] [quality=26] [crop=none] [filter=none] [mode=none] [decoder=auto] [chkenc=true] [seek=^<hh:mm:ss.ms^>]"
+set "USAGE_PARAMS=^<encoder^> [audio] [quality] [crop] [filter] [mode] [decoder] [chkenc] [seek]"
 set "EXAMPLE_PARAMS=hevc ac3 auto auto none none auto false"
 set "EXAMPLE_PARAMS2=hevc ac3 auto none gauss deint"
 set "EXAMPLE_PARAMS3=hevc ac3 auto auto none none auto false seek=00:00:30.989"
