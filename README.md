@@ -278,6 +278,27 @@ Aktiviert detaillierte Ausgabe der Crop-Erkennung, Encoder-Parameter und Zwische
 - **Tag-Edit fehlgeschlagen** → `_Check/`
 - **Audio-Reencode fehlgeschlagen** → `.part.mkv` wird gelöscht, Quelle bleibt unverändert
 
+## Technisch lösbare Unterschiede
+
+Stand 2026-12-09 — nur Abweichungen, die ohne grundlegende Architekturänderung angleichbar wären:
+
+| Merkmal | Nur in | Lösbar durch | Aufwand | Art |
+|---|---|---|---|---|
+| `av10` (AV1 10-bit) | FFmpeg | NVEncC: `--output-depth 10` beim `av1`-Token | gering | exakt (GPU-abhängig) |
+| Decoder `hw` | NVEncC | FFmpeg: Alias `hw` → `auto` | trivial | exakt |
+| `yadif`, `yadifbob` | FFmpeg | NVEncC: `--vpp-yadif` bzw. `mode=bob` | gering | exakt |
+| `ivtc` | NVEncC | FFmpeg: `fieldmatch,decimate` | mittel | ähnlich |
+| `bm3d` | NVEncC | FFmpeg: `bm3d`-Filter | gering | ähnlich |
+| `deblock` | FFmpeg | NVEncC: `--vpp-deblock` | gering | Näherung |
+| `brighter` | FFmpeg | NVEncC: `--vpp-curves preset=lighter` | gering | Näherung |
+| `gauss5` | FFmpeg | NVEncC: `--vpp-gauss 5` | trivial | exakt |
+| `reverb` | FFmpeg | NVEncC: `--audio-filter afftdn` (Test nötig) | mittel | Näherung |
+| `text` | FFmpeg | NVEncC: `--vpp-subburn` mit generierter ASS-Datei | hoch | Näherung |
+| `smooth31`, `smooth63` | FFmpeg | NVEncC: `--vpp-gauss`/`--vpp-smooth` (kein 31/63-px-Äquivalent) | mittel | nur Näherung |
+| `superres`, `superreshq`, `ushrp*` | FFmpeg | NVEncC: `--vpp-resize` + `--vpp-unsharp` | mittel | Näherung |
+
+Nicht ohne Weiteres lösbar: `vsr*` (NGX-VSR), `rtgmc*`, `framegen*`, `deHalo*` (kein direktes FFmpeg-Äquivalent), `median`/`largemedian` (NVEncC hat keinen Median-Filter), `cuda`/`cuvid`/`vp8`/`vp9`/`vpx`/`mpeg2`-Decoder (NVEncC bietet nur `--avhw`/`--avsw`), `av1`-High-Profil (FFmpeg nur Main für 4:2:0).
+
 ## Hilfsskripte im `bin`
 
 | Skript | Aufgabe |
