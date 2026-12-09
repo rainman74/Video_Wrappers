@@ -1,8 +1,13 @@
 @echo off & cls & setlocal
 
 :INIT
-set "Filme=E:\Videos\#Eltern Filme\"
-set "Serien=E:\Videos\#Eltern Serien\"
+if exist "%~dp0move-all.local" for /f "usebackq tokens=1,* delims==" %%A in ("%~dp0move-all.local") do set "%%A=%%B"
+if not defined MOVE_FILME (echo ERROR: MOVE_FILME ist nicht gesetzt ^(move-all.local^). & exit /b 1)
+if not defined MOVE_SERIEN (echo ERROR: MOVE_SERIEN ist nicht gesetzt ^(move-all.local^). & exit /b 1)
+set "Filme=%MOVE_FILME%"
+set "Serien=%MOVE_SERIEN%"
+if not "%Filme:~-1%"=="\" set "Filme=%Filme%\"
+if not "%Serien:~-1%"=="\" set "Serien=%Serien%\"
 
 :MAIN
 for %%I in (HQ LQ) do if exist "%%I" (

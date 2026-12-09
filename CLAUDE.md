@@ -129,7 +129,7 @@ Stand ohne Part-Handling: Commit `803938d`.
 ## Gemeinsame Hilfsskripte (`shared\`)
 
 - `encode-all.cmd` — Batch-Lauf: `nvencc64_wrapper hevc ac3 auto auto` im aktuellen Ordner, dann `HQ`/`LQ`/`HEVC` und `_Various`.
-- `move-all.cmd` — verschiebt fertige Dateien in Film-/Serienordner; Serien-Heuristik `S[0-9][0-9]`/`S[0-9]E[0-9]`; keine `.checked`-Marker mehr.
+- `move-all.cmd` — verschiebt fertige Dateien in Film-/Serienordner; Ziele aus `MOVE_FILME`/`MOVE_SERIEN` (lokale `bin\move-all.local`, vom Deploy-Skript erzeugt); Serien-Heuristik `S[0-9][0-9]`/`S[0-9]E[0-9]`; keine `.checked`-Marker mehr.
 - `clean-all.cmd` — sortiert lose Dateien/Sidecars in Filmordner; Policy „lose Datei gewinnt"; Vorsicht bei `<Titel> (1).mkv`.
 
 Alle drei werden wie die Wrapper nach `%CMDPATH%\bin\` deployt.
