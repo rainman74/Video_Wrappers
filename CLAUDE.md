@@ -11,7 +11,7 @@ Monorepo für zwei Encoding-Wrapper plus gemeinsame Hilfsskripte. Dieses Dokumen
 ├─ test.mkv                      (gemeinsame Testdatei, 1280x720)
 ├─ .___PUSH___.cmd               (lokal, nicht versioniert: Deploy + Commit/Push)
 ├─ nvencc\
-│  └─ nvencc64_wrapper.cmd       (1288 Zeilen)
+│  └─ nvencc64_wrapper.cmd       (1289 Zeilen)
 ├─ ffmpeg\
 │  ├─ ffmpeg_wrapper.cmd         (1315 Zeilen)
 │  ├─ ffmpeg_audio_converter.cmd
@@ -47,6 +47,7 @@ danach `git add .`, Commit „Updates", `git push`. **Jede Änderung an einer `.
 - Doku bei Codeänderungen mitpflegen; Nutzer-Doku ist die zentrale `README.md`.
 - `.___PUSH___.cmd`/`.___CLAUDE___.cmd` sind lokal (`.gitignore`).
 - Die PS-Probe (`#PS_RUN_PROBE_BEGIN#`…`#PS_RUN_PROBE_END#`) ist in beiden Wrappern **hash-identisch**; sie schreibt `NVEnc_*` und `PROBE_*` parallel.
+- Die Parametervalidierung sammelt alle ungültigen Argumente und bricht erst danach ab (beide Wrapper).
 - GitHub-Repo: `rainman74/Video_Wrappers`; `rainman74/FFmpeg_Wrapper` ist archiviert.
 
 ## NVEncC-Wrapper (`nvencc\nvencc64_wrapper.cmd`)
@@ -154,7 +155,7 @@ Alle drei werden wie die Wrapper nach `%CMDPATH%\bin\` deployt.
 ## Tests gesamt
 
 - `test.mkv` (1280×720) als gemeinsame Testdatei.
-- Beide Wrapper: Usage, Token `920`, `auto`-Crop (synthetische Balken), Reject-Fälle, Audio-Reencode; PS-Blöcke hash-identisch, Auto-Crop E2E 1920×800.
+- Beide Wrapper: Usage, Token `920`, `auto`-Crop (synthetische Balken), Reject-Fälle, Audio-Reencode; PS-Blöcke hash-identisch, Auto-Crop E2E 1920×800; 8 ungültige Argumente → beide melden alle 8, valider Lauf ok.
 - Vor jedem Push: `nvencc64_wrapper.cmd`, `ffmpeg_wrapper.cmd`, `clean-all.cmd` und `encode-all.cmd` hash-identisch prüfen; `move-all.cmd` wird beim Deployment mit den echten Pfaden erzeugt (bewusst nicht hash-identisch).
 
 ## GitHub

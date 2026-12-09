@@ -47,6 +47,8 @@ nvencc64_wrapper  <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [
 ffmpeg_wrapper    <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chkenc] [seek=<hh:mm:ss.ms>]
 ```
 
+**Täglicher Gebrauch:** `nvencc64_wrapper hevc ac3 auto auto` deckt etwa 99 % aller Wünsche ab: HEVC als Videotrack, AC3 für alle Audiospuren und automatischer Bildzuschnitt nach den allgemeinen Video-Standards. Der Wrapper stellt dabei die korrekten Standardwerte für alle Spuren sicher.
+
 | Pos | Parameter | Default | Beschreibung |
 |-----|-----------|---------|--------------|
 | 1 | **encoder** | (required) | Videoencoder |

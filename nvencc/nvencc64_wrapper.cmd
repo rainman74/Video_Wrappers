@@ -601,7 +601,8 @@ set "VALID=0"
 for %%A in (!%2!) do if /i "%~1"=="%%A" set "VALID=1"
 if "!VALID!"=="0" (
     set "ERR_MSG=Invalid %3 '%~1' at position %4. Valid values: [!%2: =|!]"
-    goto :PARAM_ERROR
+    set "PARAM_ERR=1"
+    echo %ESC%[91mERROR: !ERR_MSG!%ESC%[0m
 )
 exit /b
 
