@@ -177,7 +177,7 @@ ffmpeg_wrapper    <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [
 | `superres`, `superreshq` | Upscale ×2 (Lanczos/Spline) — **FFmpeg only** |
 | `ushrp`, `ushrpdenoise`, `ushrpdenoisehq`, `ushrpartifact`, `ushrpartifacthq` | Upscale + sharpen/denoise/artifact removal — **FFmpeg only** |
 
-> `vhsRestore` uses `vhs_restore_pal` from `%CMDPATH%\bin\onnx_models\vhs_restore\`; `mode=bob` doubles the frame rate. Cannot be combined with `--vpp-onnx-deint`; for SECAM use `model=vhs_restore_secam`.
+> `vhsRestore` uses the `vhs_restore_pal` model from the configured ONNX model directory; `mode=bob` doubles the frame rate. Cannot be combined with `--vpp-onnx-deint`; for SECAM use `model=vhs_restore_secam`.
 
 ### mode (position 6)
 
@@ -223,7 +223,7 @@ ffmpeg_wrapper    <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [
 
 | Value | Behavior |
 |-------|----------|
-| `seek=<hh:mm:ss.ms>` | Starts at this position, e.g. `seek=00:00:30.989`; format `[hh:]mm:ss[.ms]`, validated in `:VALIDATE_SEEK` |
+| `seek=<hh:mm:ss.ms>` | Starts at this position, e.g. `seek=00:00:30.989`; format `[hh:]mm:ss[.ms]`, validated before encoding |
 
 - cmd.exe splits at `=`; the wrapper joins `seek` and the value again — possible without quotes or with `"seek=…"`.
 - NVEncC `--seek` is keyframe-based (output starts at the next keyframe); FFmpeg places `-ss` before the input.
@@ -240,14 +240,14 @@ The HD tables (`1280x720` base) apply to HD sources; Full HD sources use the 108
 
 ## Audio re-encode for already encoded video
 
-If the video stream is already in the target codec (`CHECK_ENCODED=1`), the audio tracks are checked:
+If the video stream is already in the target codec, the audio tracks are checked:
 
 - **`copy`/`copy1`/`copy2`/`copy12`/`copy23`:** moved unchanged to `_Converted`; track filters are ignored.
 - **`ac3`/`aac`/`eac3`** (or empty): if all tracks conform (or no audio is present), the file is moved. Otherwise the source is left untouched; FFmpeg creates the output with `-c:v copy`:
   - conforming tracks: `-c:a:<idx> copy`
   - non-conforming tracks: AC3 (2ch 192k, >2ch 384k/5.1 downmix), AAC (128k/256k), E-AC3 (320k/640k)
   - **`aacs`:** AAC, all tracks 2ch 128k (FFmpeg: during audio re-encode only non-conforming tracks; conforming AAC ≤2ch stay `copy`)
-- Subtitles, chapters, and attachments (fonts) are preserved; afterwards `EDIT_TAGS`, `REMUX_IF_NEEDED`, 5-s countdown. On error, `.part.mkv` is deleted and the source remains unchanged.
+- Subtitles, chapters, and attachments (fonts) are preserved; afterwards metadata cleanup, remuxing if needed, and a 5-s countdown. On error, the partial output is deleted and the source remains unchanged.
 
 ## Metadata cleanup (tag edit)
 
@@ -282,15 +282,15 @@ Enables detailed output for crop detection, encoder parameters, and intermediate
 - **Asymmetric bars / windowbox / anamorphic source** → `_Check/`
 - **Source too small** (< `960x464`) → `_Check/`
 - **Tag edit failed** → `_Check/`
-- **Audio re-encode failed** → `.part.mkv` is deleted, source remains unchanged
+- **Audio re-encode failed** → partial output is deleted, source remains unchanged
 
 ## Helper scripts in `bin`
 
 | Script | Purpose |
 |--------|---------|
 | `encode-all.cmd` | Batch run: `nvencc64_wrapper hevc ac3 auto auto` in the current folder, then `HQ`/`LQ`/`HEVC` and `_Various` (NVEncC wrapper) |
-| `move-all.cmd` | Moves finished `_Converted` files to movie/series folders; paths are inserted at deployment from `.___PUSH___.cmd`; series heuristic `S[0-9][0-9]`/`S[0-9]E[0-9]` |
-| `clean-all.cmd` | Cleans up loose sidecars in movie folders ("loose file wins") and moves leftovers; no log messages |
+| `move-all.cmd` | Moves finished `_Converted` files to your movie and series folders. |
+| `clean-all.cmd` | Cleans up loose sidecar files in movie folders and moves leftovers. |
 
 > Do not run `clean-all.cmd` while a download/copy is in progress: for `<Title> (1).mkv`, the original is deleted and the copy is renamed.
 
