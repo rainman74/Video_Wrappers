@@ -431,12 +431,6 @@ funvc strip
 funvc lut haldclut_regrade.png
 ```
 
-## Manual
-
-For further questions: [Wiki](https://github.com/rainman74/Video_Wrappers/wiki)
-
----
-
 ## License
 
 Private use / experimental. No warranty.
