@@ -339,7 +339,7 @@ Neue Dateien im Verzeichnis werden damit einheitlich und ohne manuelle Eingriffe
 
 ## Manual
 
-Für weiterführende Fragen: [Wiki](https://github.com/rainman74/NVEncC64_Wrapper/wiki)
+Für weiterführende Fragen: [Wiki](https://github.com/rainman74/Video_Wrappers/wiki)
 
 ---
 

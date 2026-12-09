@@ -2,7 +2,7 @@
 
 Wrapper-Skript für `nvencc64.exe` (NVIDIA Hardware-Encoder). Hauptsächlich eine `.cmd`-Datei plus zugehörige Hilfs-Skripte.
 
-> **Dokument-Stand: 2026-11-27 (Umbenennung).** Abgleich gegen den Repo-Code: `nvencc64_wrapper.cmd` = 1274 Zeilen (HD/Full-HD-Fassung, Stand 2026-12-09; vormals `nvencc64_wrapper2.cmd`; frühere Basis-Fassung = 1050 Zeilen in `.backup/` bzw. Commit `cd68482`); `ffmpeg_wrapper.cmd` = 1004 Zeilen, Commit `83c3e74` (Schwester-Repo `D:\Sources\FFmpeg_Wrapper`). **Alle Zeilenangaben in diesem Dokument beziehen sich auf diesen Stand** — bei Code-Änderungen Zeilenangaben mitpflegen (oder Abschnitt „Toter Code" als Referenz nutzen, dort steht das Prüfverfahren).
+> **Dokument-Stand: 2026-11-27 (Umbenennung).** Abgleich gegen den Repo-Code: `nvencc64_wrapper.cmd` = 1274 Zeilen (HD/Full-HD-Fassung, Stand 2026-12-09; vormals `nvencc64_wrapper2.cmd`; frühere Basis-Fassung = 1050 Zeilen in `.backup/` bzw. Commit `cd68482`); `ffmpeg\ffmpeg_wrapper.cmd` = 1256 Zeilen (gleiches Monorepo, Stand 2026-12-09). **Alle Zeilenangaben in diesem Dokument beziehen sich auf diesen Stand** — bei Code-Änderungen Zeilenangaben mitpflegen (oder Abschnitt „Toter Code" als Referenz nutzen, dort steht das Prüfverfahren).
 >
 > **Korrekturen 2026-11-25 (Doku-Drift beseitigt):** Pfad-Setup (Z. 7–9 nutzt `%CMDPATH%\bin\nvvfx_models`, nicht `NVVFX_MODEL_DIR`), Zeilennummern in Fixes-Tabelle/D1–D6/Konventionen, Token-Naming in SETCROP (kein `c`-Präfix), SETCROP-Semantik (teils Crop + Resize, nicht „nur Resize"), Token-Zahl (134 statt 125), `cmd /c`-Subshell-Aussage, ffmpeg_wrapper-Divergenz. **Nachtrag:** `1772` als horizontale Standardbreite + Crop-Token in beiden Wrappern (nvencc Z. 152/814/882; Auto-Erkennung funktional getestet); ffmpeg-Baseline auf `83c3e74`/1004 Zeilen aktualisiert.
 
@@ -128,11 +128,11 @@ Auch diese wurden explizit als gewollt bestätigt:
 
 ## ffmpeg_wrapper.cmd — Paralleler Wrapper
 
-> **Stand 2026-11-12**: `ffmpeg_wrapper.cmd` ist **nicht** in diesem Repo; die aktive Quelle liegt im Schwester-Repo `D:\Sources\FFmpeg_Wrapper\` (dort committed) und deployed unter `D:\Apps\Commands\bin\ffmpeg_wrapper.cmd`. Die Sektion bleibt hier als Referenz.
+> **Stand 2026-12-09**: `ffmpeg\ffmpeg_wrapper.cmd` liegt im selben Monorepo (Unterordner `ffmpeg\`), deployed unter `D:\Apps\Commands\bin\ffmpeg_wrapper.cmd`. Die Sektion bleibt als Referenz.
 
 Analog zu `nvencc64_wrapper.cmd` existiert `ffmpeg_wrapper.cmd` (Software-Encoder via FFmpeg). Er hat die gleiche Struktur: gleiche `SETxxx`-Routinen, gleiches EDIT_TAGS, gleiches `:REMUX_IF_NEEDED`. Die Fixes #1–#4 sind 1:1 übernommen. **Sonderfall Fix #4 im ffmpeg_wrapper**: zusätzlich wurde Z. 254 von `--Inform=Video;%Format%` auf `--Inform=Video;%%Format%%` korrigiert (im nvencc_wrapper war das schon korrekt). Mit dem einfachen `%Format%` und globalem `setlocal enabledelayedexpansion` wurde die Variable zu leer expandiert, mediainfo bekam kein Template-Token, `SRC_CODEC` blieb leer, Check-Encoded triggerte nie.
 
-**Korrektur 2026-11-25 — die Wrapper sind inzwischen divergiert** (Stand `ffmpeg_wrapper.cmd`: 1004 Zeilen, Commit `83c3e74`, 25.11.2026): Die Token-Tabellen sind **nicht mehr identisch** und getrennt zu pflegen:
+**Korrektur 2026-11-25 — die Wrapper sind inzwischen divergiert** (Stand `ffmpeg\ffmpeg_wrapper.cmd`: 1256 Zeilen, Stand 2026-12-09): Die Token-Tabellen sind **nicht mehr identisch** und getrennt zu pflegen:
 - `TOK_ENCODER`: ffmpeg zusätzlich `av10`; `TOK_AUDIO`: nvencc zusätzlich `aacs`.
 - `TOK_CROP`: ffmpeg 42 statt 47 Tokens — `43`/`169`/`752`/`1408`/`1620` fehlen dort (und ffmpeg nutzt `CROP_VAL` statt `CROP`).
 - `TOK_FILTER`: ffmpeg hat eigene Tokens (`text`, `reverb`, `deblock`, `smooth31/63`, `gauss5`, `median`, `largemedian`, `superres*`, `ushrp*`), aber nicht `bm3d`/`vsr*`/`deHalo*`/`vhsRestore`.
@@ -230,7 +230,7 @@ Bei Änderungen oder Erweiterungen an `nvencc64_wrapper.cmd` **oder** `ffmpeg_wr
 - **Neue Branches in :REMUX_IF_NEEDED?** `goto` verwenden, nicht `if`-Klammern (siehe Hinweis in Aktive Fixes #3).
 - **Auto-Crop-Schwellen?** Immer als geschlossene Partition der Messwerte definieren (Passthrough/Windowbox/Pillarbox/Letterbox) und die Grenzwerte ±1 px testen — siehe Review-Lehre in der HD/Full-HD-Sektion.
 - **Reject-/Diagnosemeldungen?** Nie in einer Datei versanden lassen: Grund bis zur Konsole propagieren (`Set-Reject` → `PROBE_REASON` → `:MAIN`-WARNING) und im Batch testen.
-- **Nach jeder Änderung an einer `.cmd`: sofort nach `%CMDPATH%\bin\` syncen** (`.___PUSH___.cmd` oder `xcopy "*.cmd" "%CMDPATH%\bin\" /y`) — nicht optional, siehe Deployment-Abschnitt.
+- **Nach jeder Änderung an einer `.cmd`: sofort nach `%CMDPATH%\bin\` syncen** (`.___PUSH___.cmd` im Monorepo-Root kopiert `shared\*.cmd`, `nvencc\*.cmd` und `ffmpeg\*.cmd` nach `%CMDPATH%\bin\`) — nicht optional, siehe Deployment-Abschnitt.
 - **Toter Code?** Vor dem Entfernen den Abschnitt „Toter Code — Kandidatenliste" prüfen; neue Funde dort mit Zeilenbeleg und Datum eintragen, statt sie nur im Chat zu erwähnen.
 
 ## Meldungen, Pipeline & Deployment (Stand 2026-11-12)
@@ -239,7 +239,7 @@ Bei Änderungen oder Erweiterungen an `nvencc64_wrapper.cmd` **oder** `ffmpeg_wr
 - **Alte Pipeline entfernt**: `sort-all.cmd` gelöscht; die Starter `_1_sort.cmd`, `_2_encode.cmd`, `_3_move.cmd` (in `%CMDPATH%\bin\scripts\`) gelöscht; `encode-edit.cmd` gelöscht (referenzierte das gelöschte `sort-all.cmd`). Der Workflow läuft über `clean-all` / `encode-all` / `move-all`.
 - **README.md** erweitert: neuer Abschnitt „Hilfsskripte im `bin`" (encode-all, move-all inkl. Serien-Heuristik/`.checked`-Wegfall, clean-all inkl. `:ProcessCopy`-Warnung), Features-Bullet „Hilfsskripte", Arbeitsablauf-Punkt 4 (Savings) präzisiert; Hinweis auf entfernte Pipeline/Lean-Meldungen.
 - **Repo vs. `bin`**: Das Repo enthält die sanitisierte Version von `nvencc64_wrapper.cmd`. **Custom Crops und Filter (`cX`/`fX`) sind nicht zu beachten** — private Token-Werte im `bin` (`smooth`, `nlmeans`, `f1`–`f3` mit eigenen `--vpp-*`-Ketten, z. B. realesrgan/msmooth/chromashift) sind nur temporär, jederzeit zurücksetzbar und werden nicht benötigt. `.___PUSH___.cmd` überschreibt `bin` direkt; kein Sichern/Zurückspielen.
-- **Deployment — Pflichtschritt nach jeder Wrapper-Änderung**: `.___PUSH___.cmd` aus dem Repo-Root (xcopy `*.cmd` → `%CMDPATH%\bin`, `git add .`, Commit „Updates", `git push`). **Jede Änderung an `*.cmd` wird unmittelbar nach `%CMDPATH%\bin\` gesynct** — der Alltags-Workflow ruft ausschließlich die `bin`-Kopien auf (Wrapper, `encode-all`, `move-all`, `clean-all`), eine nur im Repo geänderte Datei ist dort unsichtbar. Reiner Sync ohne Commit/Push: `xcopy "*.cmd" "%CMDPATH%\bin\" /y /exclude:exclude.txt` (exclude.txt = `README.md`, `.___CLAUDE___.cmd`, `.___PUSH___.cmd`, wie im Skript). `README.md`, `.___CLAUDE___.cmd`, `.___PUSH___.cmd` sind von der Kopie ausgeschlossen. **Stand 2026-11-27:** Repo und `bin` sind aktuell: `nvencc64_wrapper.cmd` (1274 Zeilen, HD/Full-HD-Fassung inkl. Audio-Reencode-Pfad) und `ffmpeg_wrapper.cmd` (1004 Zeilen, Commit `83c3e74`) sind jeweils hash-identisch mit ihren `bin`-Kopien; ebenso `clean-all`, `move-all`, `encode-all`; die frühere Basis-Fassung des Wrappers liegt in `.backup/` (ignoriert, nicht im Repo).
+- **Deployment — Pflichtschritt nach jeder Wrapper-Änderung**: `.___PUSH___.cmd` aus dem Monorepo-Root (xcopy aus `shared\`, `nvencc\` und `ffmpeg\` nach `%CMDPATH%\bin`, `git add .`, Commit „Updates", `git push`). **Jede Änderung an `*.cmd` wird unmittelbar nach `%CMDPATH%\bin\` gesynct** — der Alltags-Workflow ruft ausschließlich die `bin`-Kopien auf (Wrapper, `encode-all`, `move-all`, `clean-all`), eine nur im Repo geänderte Datei ist dort unsichtbar. Reiner Sync ohne Commit/Push: die drei `xcopy`-Zeilen aus `.___PUSH___.cmd` ausführen. **Stand 2026-12-09:** Repo und `bin` sind aktuell: `nvencc\nvencc64_wrapper.cmd` (1274 Zeilen) und `ffmpeg\ffmpeg_wrapper.cmd` (1256 Zeilen) sind jeweils hash-identisch mit ihren `bin`-Kopien; ebenso `shared\clean-all`, `shared\move-all`, `shared\encode-all`; die frühere Basis-Fassung des Wrappers liegt in `nvencc\.backup/` (ignoriert, nicht im Repo).
 
 ## Abbruch-/CTRL+C-Sicherheit (Stand 2026-11-13)
 
@@ -250,7 +250,7 @@ Bei CTRL+C während der Konvertierung bleiben keine unvollständigen Dateien unt
 - **Exitcode-Auswertung**: Nicht mehr `if errorlevel 1`, sondern `set "RC=!ERRORLEVEL!"` + `if not "!RC!"=="0"` — damit wird **jeder** Code ≠ 0 als Fehler/Abbruch erkannt, auch der CTRL+C-Status `0xC000013A` (als `-1073741510`). Vorher wurde ein Abbruch mit negativem Exitcode übersehen (Teil-Datei wurde dann als final umbenannt).
 - **`_Check` bleibt** ausschließlich für echte **Vorprüf-Fehler**: „Could not detect codec", „Probe failed or source too small" (beide unverändert).
 - **Aufräumen beim Start**: `MAIN` löscht alte `_Converted\*.part.mkv`-Reste (Rest einer „Terminate batch job"-Beendigung); Z. 249.
-- **Betroffen**: `nvencc64_wrapper` (Encode + mkvmerge-Re-Mux), `ffmpeg_wrapper` (im FFmpeg_Wrapper-Repo), `ffmpeg_avs`, `ffmpeg_audio_converter`, `ffmpeg_video_converter`, `cube`, `clut`.
+- **Betroffen**: `nvencc64_wrapper` (Encode + mkvmerge-Re-Mux), `ffmpeg_wrapper` (im `ffmpeg\`-Ordner), `ffmpeg_avs`, `ffmpeg_audio_converter`, `ffmpeg_video_converter`, `cube`, `clut`.
 
 ## nvencc64_wrapper.cmd — HD/Full-HD-Fassung (umbenannt 2026-11-27)
 
@@ -341,6 +341,6 @@ Falls `limit=20` in dunklen Szenen weiterhin Fehlalarme erzeugt, sind zwei Eskal
 - **Letzter Stand OHNE Part-Handling: Commit `a145433`**.
 - **Rollback des Wrappers**:
   ```
-  git checkout a145433 -- nvencc64_wrapper.cmd
+  git show a145433:nvencc64_wrapper.cmd > nvencc\nvencc64_wrapper.cmd
   ```
-  danach committen/pushen (Repo `NVEncC64_Wrapper`). Danach ggf. `.___PUSH___.cmd` ausführen, um `bin` zu aktualisieren.
+  danach committen/pushen (Repo `Video_Wrappers`). Danach ggf. `.___PUSH___.cmd` ausführen, um `bin` zu aktualisieren.

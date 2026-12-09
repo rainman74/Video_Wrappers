@@ -398,7 +398,7 @@ funvc lut haldclut_regrade.png
 
 ## Manual
 
-Für weiterführende Fragen: [Wiki](https://github.com/rainman74/NVEncC64_Wrapper/wiki)
+Für weiterführende Fragen: [Wiki](https://github.com/rainman74/Video_Wrappers/wiki)
 
 ---
 

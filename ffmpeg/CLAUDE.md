@@ -1,6 +1,6 @@
 # Projekt: FFmpeg_Wrapper
 
-Batch-Wrapper für `ffmpeg.exe` (NVENC-Hardwareencoding) plus zwei Master-Converter für gezielte Audio-/Video-Aufgaben. Zielplattform: **Windows 11**, cmd.exe. Deployment über `.___PUSH___.cmd` (xcopy `*.cmd` → `%CMDPATH%\bin`, dann `git commit/push`).
+Batch-Wrapper für `ffmpeg.exe` (NVENC-Hardwareencoding) plus zwei Master-Converter für gezielte Audio-/Video-Aufgaben. Zielplattform: **Windows 11**, cmd.exe. Deployment über `.___PUSH___.cmd` im Monorepo-Root (xcopy aus `shared\`, `nvencc\` und `ffmpeg\` → `%CMDPATH%\bin`, dann `git commit/push`).
 
 ## Dateien im Repo
 
@@ -45,8 +45,8 @@ Batch-Wrapper für `ffmpeg.exe` (NVENC-Hardwareencoding) plus zwei Master-Conver
 
 ## Deployment / Push
 
-- `.___PUSH___.cmd` im jeweiligen Repo-Root ausführen: xcopy `*.cmd` → `%CMDPATH%\bin`, `git add .`, `git commit -m "Updates"`, `git push`
-- **Repo ist maßgeblich:** `. ___PUSH___.cmd` überschreibt `bin` direkt mit der Repo-Version. **Custom Crops und Filter (`cX`/`fX`) sind nicht zu beachten** — im `ffmpeg_wrapper` (`c1`–`c6`/`f1`–`f6`) wie im `nvencc64_wrapper` des Schwester-Repos (`smooth`/`nlmeans`/`f1`–`f3`) sind das nur temporäre Werte, die jederzeit zurückgesetzt werden; maßgeblich ist immer die Repo-/Standardversion, kein Sichern/Zurückspielen nötig
+- `.___PUSH___.cmd` im Monorepo-Root ausführen: kopiert `shared\*.cmd`, `nvencc\*.cmd` und `ffmpeg\*.cmd` → `%CMDPATH%\bin`, dann `git add .`, `git commit -m "Updates"`, `git push`
+- **Repo ist maßgeblich:** `. ___PUSH___.cmd` überschreibt `bin` direkt mit der Repo-Version. **Custom Crops und Filter (`cX`/`fX`) sind nicht zu beachten** — im `ffmpeg_wrapper` (`c1`–`c6`/`f1`–`f6`) wie im `nvencc64_wrapper` des `nvencc\`-Ordners (`smooth`/`nlmeans`/`f1`–`f3`) sind das nur temporäre Werte, die jederzeit zurückgesetzt werden; maßgeblich ist immer die Repo-/Standardversion, kein Sichern/Zurückspielen nötig
 
 ## Fallstricke (aus der Praxis)
 
@@ -145,7 +145,7 @@ Bei CTRL+C während der Konvertierung bleiben keine unvollständigen Dateien unt
 - **Letzter Stand OHNE Part-Handling: Commit `803938d`** (davor: `21364cf`/`362410c` = nur CLAUDE.md-Doku).
 - **Rollback der Skripte**:
   ```
-  git checkout 803938d -- ffmpeg_audio_converter.cmd ffmpeg_video_converter.cmd ffmpeg_wrapper.cmd ffmpeg_avs.cmd
+  git show 803938d:ffmpeg_audio_converter.cmd > ffmpeg\ffmpeg_audio_converter.cmd` usw. (analog für die anderen drei Dateien)
   ```
-  danach committen/pushen (Repo `FFmpeg_Wrapper`).
+  danach committen/pushen (Repo `Video_Wrappers`).
 - **Achtung**: `bin\cube.cmd` und `bin\clut.cmd` sind **nicht** versioniert (nur im `bin`) — für einen Rollback dort die Vor-Version manuell wiederherstellen (Part-Handling: `_512.part.png`/`.part.cube` bzw. `*_haldclutN.part.png`).
