@@ -6,7 +6,7 @@ Batch video transcoding wrappers for **NVEncC64** and **FFmpeg** with a professi
 
 > ### ⚡ Daily Use
 >
-> **`nvencc64_wrapper hevc ac3 auto auto`** covers about 99 % of all use cases: HEVC video, AC3 for every audio track, and automatic cropping to standard video dimensions. The wrapper ensures the correct defaults for all tracks.
+> **`nvencc64_wrapper hevc ac3 auto auto`** covers about 99 % of all use cases: HEVC video, AC3 for every audio track, and automatic cropping to standard video dimensions. Audio tracks are only re-encoded when their format differs; matching tracks are copied. If your library is stored as H.264/AAC, use `nvencc64_wrapper h264 aac auto auto` instead. The wrapper ensures the correct defaults for all tracks.
 
 ## Features
 
