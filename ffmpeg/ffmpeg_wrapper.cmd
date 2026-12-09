@@ -412,7 +412,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
 	)
 
 	if "!AUDIO_ONLY_FFMPEG!"=="1" (
-		echo %ESC%[91mWARNING: Video already encoded as !SRC_CODEC!, but audio tracks require re-encoding via FFmpeg...%ESC%[0m
+		echo %ESC%[91mWARNING: Video already encoded as !SRC_CODEC!, but audio tracks require re-encoding...%ESC%[0m
 		echo(!FF_AUDIO_INFO!
 		setlocal DisableDelayedExpansion
 		powershell -command "write-output ('file:///' + (get-item '%%~dpI').FullName.Replace('\', '/') -replace [char]34, [char]7 -replace ' ', '%%20' -replace '#', '%%23' -replace [char]39, '%%27' -replace '!', '%%21' -replace '\(', '%%28' -replace '\)', '%%29')"
