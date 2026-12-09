@@ -4,6 +4,10 @@
 
 Batch video transcoding wrappers for **NVEncC64** and **FFmpeg** with automatic crop detection, automatic quality selection, audio handling, and metadata cleanup. Both wrappers share the same command syntax; differences are marked in parentheses.
 
+> ### ⚡ Daily Use
+>
+> **`nvencc64_wrapper hevc ac3 auto auto`** covers about 99 % of all use cases: HEVC video, AC3 for every audio track, and automatic cropping to standard video dimensions. The wrapper ensures the correct defaults for all tracks.
+
 ## Features
 
 - **Auto-crop** — `ffmpeg cropdetect` at 3 relative positions (15/45/75 %), median, strict snapping to standard resolutions (Full HD and HD tables; no free-form cropping)
@@ -46,10 +50,6 @@ The working directory processes `*.mkv`, `*.mp4`, `*.mpg`, `*.mov`, `*.avi`, `*.
 nvencc64_wrapper  <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chkenc] [seek=<hh:mm:ss.ms>]
 ffmpeg_wrapper    <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chkenc] [seek=<hh:mm:ss.ms>]
 ```
-
-> ### ⚡ Daily Use
->
-> **`nvencc64_wrapper hevc ac3 auto auto`** covers about 99 % of all use cases: HEVC video, AC3 for every audio track, and automatic cropping to standard video dimensions. The wrapper ensures the correct defaults for all tracks.
 
 | Pos | Parameter | Default | Description |
 |-----|-----------|---------|-------------|
