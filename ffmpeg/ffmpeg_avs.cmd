@@ -15,11 +15,11 @@ echo.
 set /p CHOICE="Selection: "
 
 if "%CHOICE%"=="2" (
-	set PROFILE=UPSCALE
+    set PROFILE=UPSCALE
 ) else if "%CHOICE%"=="3" (
-	set PROFILE=STANDARD
+    set PROFILE=STANDARD
 ) else (
-	set PROFILE=ARCHIVE
+    set PROFILE=ARCHIVE
 )
 
 echo %ESC%[104;97m PROFILE: !PROFILE! %ESC%[0m
@@ -32,9 +32,9 @@ if exist "_Converted\*.part.mkv" del /Q "_Converted\*.part.mkv" >nul 2>&1
 call :SET_ENCODER_PARAMS
 
 for %%I in (*.avs) do if not exist "_Converted\%%~nI.mkv" (
-	echo %ESC%[101;93m %%~nI %ESC%[0m
+    echo %ESC%[101;93m %%~nI %ESC%[0m
 
-	call :CONVERT "%%I"
+    call :CONVERT "%%I"
 )
 
 goto :END

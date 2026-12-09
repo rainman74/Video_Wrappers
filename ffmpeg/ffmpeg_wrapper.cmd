@@ -14,8 +14,8 @@ if "%DEBUG%"=="1" (set "DBG=call :DEBUG") else (set "DBG=call :NOP")
 
 set "SEEK_ARG=%~9"
 if /i "!SEEK_ARG!"=="seek" (
-	call :GET_ARG10 %*
-	set "SEEK_ARG=seek=!ARG10!"
+    call :GET_ARG10 %*
+    set "SEEK_ARG=seek=!ARG10!"
 )
 
 call :VALIDATE-PARAMS %*
@@ -46,38 +46,38 @@ goto :END
 set "AUTO_Q_FALLBACK=0"
 set "ACTUAL_Q=!REQ_Q!"
 if /i "!REQ_Q!"=="auto" (
-	set "ACTUAL_Q=none"
-	echo "!FILENAME!" | findstr /c:"(19" >nul && set "ACTUAL_Q=hq"
-	echo "!FILENAME!" | findstr /c:"(20" >nul && set "ACTUAL_Q=def"
-	if "!ACTUAL_Q!"=="none" (set "ACTUAL_Q=def" & set "AUTO_Q_FALLBACK=1")
+    set "ACTUAL_Q=none"
+    echo "!FILENAME!" | findstr /c:"(19" >nul && set "ACTUAL_Q=hq"
+    echo "!FILENAME!" | findstr /c:"(20" >nul && set "ACTUAL_Q=def"
+    if "!ACTUAL_Q!"=="none" (set "ACTUAL_Q=def" & set "AUTO_Q_FALLBACK=1")
 )
 set "PRESET=-preset:v p7"
 set "TUNING=-tune:v hq"
 set "B_REF=-bf:v 3 -refs:v 4 -b_ref_mode:v middle"
-if /i "!ACTUAL_Q!"=="uhq"		(set "QUALITY=22" & set "TUNING=-tune:v hq" & set "B_REF=-bf:v 4 -refs:v 4 -b_ref_mode:v middle")
-if /i "!ACTUAL_Q!"=="hq"		(set "QUALITY=24")
-if /i "!ACTUAL_Q!"=="def"		(set "QUALITY=26")
-if /i "!ACTUAL_Q!"=="lq"		(set "QUALITY=28")
-if /i "!ACTUAL_Q!"=="ulq"		(set "QUALITY=30" & set "TUNING=-tune:v ll" & set "PRESET=-preset p1" & set "B_REF=-bf:v 3 -refs:v 4 -b_ref_mode:v disabled")
+if /i "!ACTUAL_Q!"=="uhq"       (set "QUALITY=22" & set "TUNING=-tune:v hq" & set "B_REF=-bf:v 4 -refs:v 4 -b_ref_mode:v middle")
+if /i "!ACTUAL_Q!"=="hq"        (set "QUALITY=24")
+if /i "!ACTUAL_Q!"=="def"       (set "QUALITY=26")
+if /i "!ACTUAL_Q!"=="lq"        (set "QUALITY=28")
+if /i "!ACTUAL_Q!"=="ulq"       (set "QUALITY=30" & set "TUNING=-tune:v ll" & set "PRESET=-preset p1" & set "B_REF=-bf:v 3 -refs:v 4 -b_ref_mode:v disabled")
 exit /b
 
 :SETQUALITY-H264
 set "AUTO_Q_FALLBACK=0"
 set "ACTUAL_Q=!REQ_Q!"
 if /i "!REQ_Q!"=="auto" (
-	set "ACTUAL_Q=none"
-	echo "!FILENAME!" | findstr /c:"(19" >nul && set "ACTUAL_Q=hq"
-	echo "!FILENAME!" | findstr /c:"(20" >nul && set "ACTUAL_Q=def"
-	if "!ACTUAL_Q!"=="none" (set "ACTUAL_Q=def" & set "AUTO_Q_FALLBACK=1")
+    set "ACTUAL_Q=none"
+    echo "!FILENAME!" | findstr /c:"(19" >nul && set "ACTUAL_Q=hq"
+    echo "!FILENAME!" | findstr /c:"(20" >nul && set "ACTUAL_Q=def"
+    if "!ACTUAL_Q!"=="none" (set "ACTUAL_Q=def" & set "AUTO_Q_FALLBACK=1")
 )
 set "PRESET=-preset:v p7"
 set "TUNING=-tune:v hq"
 set "B_REF=-bf:v 3 -refs:v 4"
-if /i "!ACTUAL_Q!"=="uhq"		(set "QUALITY=20" & set "TUNING=-tune:v hq" & set "B_REF=-bf:v 4 -refs:v 4")
-if /i "!ACTUAL_Q!"=="hq"		(set "QUALITY=22")
-if /i "!ACTUAL_Q!"=="def"		(set "QUALITY=24")
-if /i "!ACTUAL_Q!"=="lq"		(set "QUALITY=26")
-if /i "!ACTUAL_Q!"=="ulq"		(set "QUALITY=28" & set "TUNING=-tune:v ll" & set "PRESET=-preset p1" & set "B_REF=-bf:v 3 -refs:v 4")
+if /i "!ACTUAL_Q!"=="uhq"       (set "QUALITY=20" & set "TUNING=-tune:v hq" & set "B_REF=-bf:v 4 -refs:v 4")
+if /i "!ACTUAL_Q!"=="hq"        (set "QUALITY=22")
+if /i "!ACTUAL_Q!"=="def"       (set "QUALITY=24")
+if /i "!ACTUAL_Q!"=="lq"        (set "QUALITY=26")
+if /i "!ACTUAL_Q!"=="ulq"       (set "QUALITY=28" & set "TUNING=-tune:v ll" & set "PRESET=-preset p1" & set "B_REF=-bf:v 3 -refs:v 4")
 exit /b
 
 :SETENCODER
@@ -116,12 +116,12 @@ exit /b
 :SETCROP
 set "CROP_VAL=" & set "CROP_MODE="
 if /i "%4"=="auto"             (
-	set "CROP_MODE=AUTO"
-	exit /b
+    set "CROP_MODE=AUTO"
+    exit /b
 )
 if /i "%4"=="none"             (
-	set "CROP_VAL="
-	exit /b
+    set "CROP_VAL="
+    exit /b
 )
 if /i "%4"=="43"               (set "CROP_VAL=zscale=w=720:h=540:filter=spline36")
 if /i "%4"=="169"              (set "CROP_VAL=zscale=w=960:h=540:filter=spline36")
@@ -281,44 +281,44 @@ set "ATARGET=%~2"
 if not defined ATARGET set "ATARGET=ac3"
 set "ACODEC_OUT=!ATARGET!"
 for /f "usebackq tokens=1,2,3 delims=," %%A in (`ffprobe -v error -select_streams a -show_entries stream^=index^,codec_name^,channels -of csv^=p^=0 "!ASRC!"`) do (
-	set "ACODEC=%%B"
-	set "ACH=%%C"
-	if not defined ACH set "ACH=2"
-	set "AREENCODE=0"
-	set "ABITRATE="
-	set "AAC_CH="
-	set "AINFO="
-	if /i "!ATARGET!"=="ac3" (
-		if /i not "!ACODEC!"=="ac3" set "AREENCODE=1"
-		if !ACH! LEQ 2 (set "ABITRATE=192k") else (set "ABITRATE=384k" & set "AAC_CH=6")
-	)
-	if /i "!ATARGET!"=="aac" (
-		if /i not "!ACODEC!"=="aac" set "AREENCODE=1"
-		if !ACH! LEQ 2 (set "ABITRATE=128k") else (set "ABITRATE=256k")
-	)
-	if /i "!ATARGET!"=="eac3" (
-		if /i not "!ACODEC!"=="eac3" set "AREENCODE=1"
-		if !ACH! LEQ 2 (set "ABITRATE=320k") else (set "ABITRATE=640k")
-	)
-	if /i "!ATARGET!"=="aacs" (
-		set "ACODEC_OUT=aac"
-		set "AREENCODE=1"
-		if /i "!ACODEC!"=="aac" if !ACH! LEQ 2 set "AREENCODE=0"
-		set "ABITRATE=128k"
-		set "AAC_CH=2"
-	)
-	if "!AREENCODE!"=="1" (
-		set "AUDIO_NEEDS_REENCODE=1"
-		set "FF_AUDIO_ARGS=!FF_AUDIO_ARGS! -c:a:!AIDX! !ACODEC_OUT!"
-		if defined AAC_CH set "FF_AUDIO_ARGS=!FF_AUDIO_ARGS! -ac:a:!AIDX! !AAC_CH!"
-		set "FF_AUDIO_ARGS=!FF_AUDIO_ARGS! -b:a:!AIDX! !ABITRATE!"
-		if defined AAC_CH (set "AINFO=Track !AIDX!: !ACODEC! (!ACH!ch) -> !ACODEC_OUT! (!AAC_CH!ch,!ABITRATE!)") else (set "AINFO=Track !AIDX!: !ACODEC! (!ACH!ch) -> !ACODEC_OUT! (!ABITRATE!)")
-	) else (
-		set "FF_AUDIO_ARGS=!FF_AUDIO_ARGS! -c:a:!AIDX! copy"
-		set "AINFO=Track !AIDX!: !ACODEC! (!ACH!ch) -> copy"
-	)
-	set "FF_AUDIO_INFO=!FF_AUDIO_INFO!!AINFO!; "
-	set /a AIDX+=1
+    set "ACODEC=%%B"
+    set "ACH=%%C"
+    if not defined ACH set "ACH=2"
+    set "AREENCODE=0"
+    set "ABITRATE="
+    set "AAC_CH="
+    set "AINFO="
+    if /i "!ATARGET!"=="ac3" (
+        if /i not "!ACODEC!"=="ac3" set "AREENCODE=1"
+        if !ACH! LEQ 2 (set "ABITRATE=192k") else (set "ABITRATE=384k" & set "AAC_CH=6")
+    )
+    if /i "!ATARGET!"=="aac" (
+        if /i not "!ACODEC!"=="aac" set "AREENCODE=1"
+        if !ACH! LEQ 2 (set "ABITRATE=128k") else (set "ABITRATE=256k")
+    )
+    if /i "!ATARGET!"=="eac3" (
+        if /i not "!ACODEC!"=="eac3" set "AREENCODE=1"
+        if !ACH! LEQ 2 (set "ABITRATE=320k") else (set "ABITRATE=640k")
+    )
+    if /i "!ATARGET!"=="aacs" (
+        set "ACODEC_OUT=aac"
+        set "AREENCODE=1"
+        if /i "!ACODEC!"=="aac" if !ACH! LEQ 2 set "AREENCODE=0"
+        set "ABITRATE=128k"
+        set "AAC_CH=2"
+    )
+    if "!AREENCODE!"=="1" (
+        set "AUDIO_NEEDS_REENCODE=1"
+        set "FF_AUDIO_ARGS=!FF_AUDIO_ARGS! -c:a:!AIDX! !ACODEC_OUT!"
+        if defined AAC_CH set "FF_AUDIO_ARGS=!FF_AUDIO_ARGS! -ac:a:!AIDX! !AAC_CH!"
+        set "FF_AUDIO_ARGS=!FF_AUDIO_ARGS! -b:a:!AIDX! !ABITRATE!"
+        if defined AAC_CH (set "AINFO=Track !AIDX!: !ACODEC! (!ACH!ch) -> !ACODEC_OUT! (!AAC_CH!ch,!ABITRATE!)") else (set "AINFO=Track !AIDX!: !ACODEC! (!ACH!ch) -> !ACODEC_OUT! (!ABITRATE!)")
+    ) else (
+        set "FF_AUDIO_ARGS=!FF_AUDIO_ARGS! -c:a:!AIDX! copy"
+        set "AINFO=Track !AIDX!: !ACODEC! (!ACH!ch) -> copy"
+    )
+    set "FF_AUDIO_INFO=!FF_AUDIO_INFO!!AINFO!; "
+    set /a AIDX+=1
 )
 set "AUDIO_STREAM_COUNT=!AIDX!"
 if defined FF_AUDIO_INFO set "FF_AUDIO_INFO=!FF_AUDIO_INFO:~0,-2!"
@@ -329,241 +329,241 @@ exit /b
 call :ENSURE_DIR "_Converted"
 if exist "_Converted\*.part.mkv" del /Q "_Converted\*.part.mkv" >nul 2>&1
 for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not exist "_Converted\%%~nI.mkv" (
-	echo %ESC%[101;93m %%I %ESC%[0m
+    echo %ESC%[101;93m %%I %ESC%[0m
 
-	set "FILENAME=%%~nI"
-	set "SKIP_FILE="
-	set "TARGET_DIR="
-	set "PROBE_REASON="
-	set "SRC_CODEC="
-	set "VIDEO_MATCH="
-	set "AUDIO_ONLY_FFMPEG=0"
-	set "AUDIO_STREAM_COUNT=0"
-	set "AUDIO_NEEDS_REENCODE=0"
-	set "FF_AUDIO_ARGS="
-	set "FF_AUDIO_INFO="
+    set "FILENAME=%%~nI"
+    set "SKIP_FILE="
+    set "TARGET_DIR="
+    set "PROBE_REASON="
+    set "SRC_CODEC="
+    set "VIDEO_MATCH="
+    set "AUDIO_ONLY_FFMPEG=0"
+    set "AUDIO_STREAM_COUNT=0"
+    set "AUDIO_NEEDS_REENCODE=0"
+    set "FF_AUDIO_ARGS="
+    set "FF_AUDIO_INFO="
 
-	set "IS_AVS=0"
-	if /i "%%~xI"==".avs" set "IS_AVS=1"
+    set "IS_AVS=0"
+    if /i "%%~xI"==".avs" set "IS_AVS=1"
 
-	if "!IS_AVS!"=="1" (
-		rem AviSynth-Skript: Codec-Erkennung via mediainfo nicht moeglich, wird uebersprungen.
-		set "SRC_CODEC=AVS"
-	) else (
-		for /f "usebackq delims=" %%C in (`cmd /c mediainfo "--Inform=Video;%%Format%%" "%%I" 2^>nul`) do (
-			set "SRC_CODEC=%%C"
-		)
-	)
+    if "!IS_AVS!"=="1" (
+        rem AviSynth-Skript: Codec-Erkennung via mediainfo nicht moeglich, wird uebersprungen.
+        set "SRC_CODEC=AVS"
+    ) else (
+        for /f "usebackq delims=" %%C in (`cmd /c mediainfo "--Inform=Video;%%Format%%" "%%I" 2^>nul`) do (
+            set "SRC_CODEC=%%C"
+        )
+    )
 
-	if not defined SRC_CODEC (
-		echo ERROR: Could not detect codec. Moving file to _Check.
-		call :ENSURE_DIR "_Check"
-		move /Y "%%I" "_Check\" >nul
-		set "SKIP_FILE=1"
-	) else (
-		if "%CHECK_ENCODED%"=="1" (
-			if /i "!SRC_CODEC!"=="HEVC" if /i "%ENCODER%"=="hevc_nvenc" set "VIDEO_MATCH=1"
-			if /i "!SRC_CODEC!"=="AVC"  if /i "%ENCODER%"=="h264_nvenc" set "VIDEO_MATCH=1"
-			if /i "!SRC_CODEC!"=="AV1"  if /i "%ENCODER%"=="av1_nvenc"  set "VIDEO_MATCH=1"
-			if defined VIDEO_MATCH (
-				if /i "!AUDIO_MODE!"=="copy" (
-					set "TARGET_DIR=_Converted"
-				) else (
-					call :CHECK_AUDIO_STREAMS "%%I" "!AUDIO_MODE!"
-					if "!AUDIO_STREAM_COUNT!"=="0" set "TARGET_DIR=_Converted"
-					if not "!AUDIO_STREAM_COUNT!"=="0" if "!AUDIO_NEEDS_REENCODE!"=="0" set "TARGET_DIR=_Converted"
-					if not "!AUDIO_STREAM_COUNT!"=="0" if "!AUDIO_NEEDS_REENCODE!"=="1" set "AUDIO_ONLY_FFMPEG=1"
-				)
-			)
-		)
-	)
+    if not defined SRC_CODEC (
+        echo ERROR: Could not detect codec. Moving file to _Check.
+        call :ENSURE_DIR "_Check"
+        move /Y "%%I" "_Check\" >nul
+        set "SKIP_FILE=1"
+    ) else (
+        if "%CHECK_ENCODED%"=="1" (
+            if /i "!SRC_CODEC!"=="HEVC" if /i "%ENCODER%"=="hevc_nvenc" set "VIDEO_MATCH=1"
+            if /i "!SRC_CODEC!"=="AVC"  if /i "%ENCODER%"=="h264_nvenc" set "VIDEO_MATCH=1"
+            if /i "!SRC_CODEC!"=="AV1"  if /i "%ENCODER%"=="av1_nvenc"  set "VIDEO_MATCH=1"
+            if defined VIDEO_MATCH (
+                if /i "!AUDIO_MODE!"=="copy" (
+                    set "TARGET_DIR=_Converted"
+                ) else (
+                    call :CHECK_AUDIO_STREAMS "%%I" "!AUDIO_MODE!"
+                    if "!AUDIO_STREAM_COUNT!"=="0" set "TARGET_DIR=_Converted"
+                    if not "!AUDIO_STREAM_COUNT!"=="0" if "!AUDIO_NEEDS_REENCODE!"=="0" set "TARGET_DIR=_Converted"
+                    if not "!AUDIO_STREAM_COUNT!"=="0" if "!AUDIO_NEEDS_REENCODE!"=="1" set "AUDIO_ONLY_FFMPEG=1"
+                )
+            )
+        )
+    )
 
-	if defined TARGET_DIR (
-		call :ENSURE_DIR "!TARGET_DIR!"
-		set "MOVED_FILE=!TARGET_DIR!\%%~nI.mkv"
-		if /i "x%%~xI"=="x.mkv" (
-			echo %ESC%[91mWARNING: Source already encoded as !SRC_CODEC!. Moving to !TARGET_DIR!.%ESC%[0m
-		) else (
-			echo %ESC%[91mWARNING: Source already encoded as !SRC_CODEC!. Re-muxing to !TARGET_DIR!.%ESC%[0m
-		)
-		echo.
+    if defined TARGET_DIR (
+        call :ENSURE_DIR "!TARGET_DIR!"
+        set "MOVED_FILE=!TARGET_DIR!\%%~nI.mkv"
+        if /i "x%%~xI"=="x.mkv" (
+            echo %ESC%[91mWARNING: Source already encoded as !SRC_CODEC!. Moving to !TARGET_DIR!.%ESC%[0m
+        ) else (
+            echo %ESC%[91mWARNING: Source already encoded as !SRC_CODEC!. Re-muxing to !TARGET_DIR!.%ESC%[0m
+        )
+        echo.
 
-		if /i "x%%~xI"=="x.mkv" (
-			move /Y "%%I" "!MOVED_FILE!" >nul
-		) else (
-			set "MOVED_PART=!MOVED_FILE!.part.mkv"
-			mkvmerge -o "!MOVED_PART!" "%%I" >nul 2>&1
-			if exist "!MOVED_PART!" (
-				move /Y "!MOVED_PART!" "!MOVED_FILE!" >nul
-				if /i not "%%I"=="!MOVED_FILE!" del /F "%%I" >nul
-			) else (
-				echo %ESC%[91mWARNING: mkvmerge failed, falling back to plain move ^(file may be broken^).%ESC%[0m
-				move /Y "%%I" "!MOVED_FILE!" >nul
-			)
-		)
+        if /i "x%%~xI"=="x.mkv" (
+            move /Y "%%I" "!MOVED_FILE!" >nul
+        ) else (
+            set "MOVED_PART=!MOVED_FILE!.part.mkv"
+            mkvmerge -o "!MOVED_PART!" "%%I" >nul 2>&1
+            if exist "!MOVED_PART!" (
+                move /Y "!MOVED_PART!" "!MOVED_FILE!" >nul
+                if /i not "%%I"=="!MOVED_FILE!" del /F "%%I" >nul
+            ) else (
+                echo %ESC%[91mWARNING: mkvmerge failed, falling back to plain move ^(file may be broken^).%ESC%[0m
+                move /Y "%%I" "!MOVED_FILE!" >nul
+            )
+        )
 
-		setlocal DisableDelayedExpansion
-		powershell -command "write-output ('file:///' + (get-item '%%~dpI').FullName.Replace('\', '/') -replace [char]34, [char]7 -replace ' ', '%%20' -replace '#', '%%23' -replace [char]39, '%%27' -replace '!', '%%21' -replace '\(', '%%28' -replace '\)', '%%29')"
-		endlocal
+        setlocal DisableDelayedExpansion
+        powershell -command "write-output ('file:///' + (get-item '%%~dpI').FullName.Replace('\', '/') -replace [char]34, [char]7 -replace ' ', '%%20' -replace '#', '%%23' -replace [char]39, '%%27' -replace '!', '%%21' -replace '\(', '%%28' -replace '\)', '%%29')"
+        endlocal
 
-		set "SKIP_FILE=1"
-		if "%EDIT_TAGS%"=="1" call :EDIT_TAGS "!MOVED_FILE!"
-		call :REMUX_IF_NEEDED "%%I" "!MOVED_FILE!"
-	)
+        set "SKIP_FILE=1"
+        if "%EDIT_TAGS%"=="1" call :EDIT_TAGS "!MOVED_FILE!"
+        call :REMUX_IF_NEEDED "%%I" "!MOVED_FILE!"
+    )
 
-	if "!AUDIO_ONLY_FFMPEG!"=="1" (
-		echo %ESC%[91mWARNING: Video already encoded as !SRC_CODEC!, but audio tracks require re-encoding...%ESC%[0m
-		echo(!FF_AUDIO_INFO!
-		setlocal DisableDelayedExpansion
-		powershell -command "write-output ('file:///' + (get-item '%%~dpI').FullName.Replace('\', '/') -replace [char]34, [char]7 -replace ' ', '%%20' -replace '#', '%%23' -replace [char]39, '%%27' -replace '!', '%%21' -replace '\(', '%%28' -replace '\)', '%%29')"
-		endlocal
-		if "!IS_AVS!"=="0" mediainfo --Inform="General;%%Duration/String2%% - %%FileSize/String4%%" "%%I"
-		ffmpeg.exe -y -hide_banner -loglevel error -stats !SEEK_PARAM! -i "%%I" -map 0:v -map 0:a? -map 0:s? -map 0:t? -map_chapters 0 -c:v copy -c:s copy -c:t copy !FF_AUDIO_ARGS! "_Converted\%%~nI.part.mkv"
-		set "RC=!ERRORLEVEL!"
-		if not "!RC!"=="0" (
-			if exist "_Converted\%%~nI.part.mkv" del /Q "_Converted\%%~nI.part.mkv" >nul 2>&1
-			echo %ESC%[91mWARNING: FFmpeg audio re-encoding failed or cancelled. Source not moved.%ESC%[0m
-			exit /b
-		)
-		if not exist "_Converted\%%~nI.part.mkv" (
-			echo %ESC%[91mWARNING: No output file.%ESC%[0m
-			exit /b
-		)
-		move /Y "_Converted\%%~nI.part.mkv" "_Converted\%%~nI.mkv" >nul
-		if exist "_Converted\%%~nI.mkv" (
-			if "%EDIT_TAGS%"=="1" call :EDIT_TAGS "_Converted\%%~nI.mkv"
-			call :REMUX_IF_NEEDED "%%I" "_Converted\%%~nI.mkv"
-		)
-		for /L %%X in (5,-1,1) do (
-			echo Waiting for %%X seconds...
-			timeout /t 1 >nul
-		)
-		echo.
-		set "SKIP_FILE=1"
-	)
-	if not defined SKIP_FILE (
-		%DBG% ==========================================
-		%DBG% File: %%I
-		%DBG% CROP_MODE: "!CROP_MODE!"
-		%DBG% ==========================================
+    if "!AUDIO_ONLY_FFMPEG!"=="1" (
+        echo %ESC%[91mWARNING: Video already encoded as !SRC_CODEC!, but audio tracks require re-encoding...%ESC%[0m
+        echo(!FF_AUDIO_INFO!
+        setlocal DisableDelayedExpansion
+        powershell -command "write-output ('file:///' + (get-item '%%~dpI').FullName.Replace('\', '/') -replace [char]34, [char]7 -replace ' ', '%%20' -replace '#', '%%23' -replace [char]39, '%%27' -replace '!', '%%21' -replace '\(', '%%28' -replace '\)', '%%29')"
+        endlocal
+        if "!IS_AVS!"=="0" mediainfo --Inform="General;%%Duration/String2%% - %%FileSize/String4%%" "%%I"
+        ffmpeg.exe -y -hide_banner -loglevel error -stats !SEEK_PARAM! -i "%%I" -map 0:v -map 0:a? -map 0:s? -map 0:t? -map_chapters 0 -c:v copy -c:s copy -c:t copy !FF_AUDIO_ARGS! "_Converted\%%~nI.part.mkv"
+        set "RC=!ERRORLEVEL!"
+        if not "!RC!"=="0" (
+            if exist "_Converted\%%~nI.part.mkv" del /Q "_Converted\%%~nI.part.mkv" >nul 2>&1
+            echo %ESC%[91mWARNING: FFmpeg audio re-encoding failed or cancelled. Source not moved.%ESC%[0m
+            exit /b
+        )
+        if not exist "_Converted\%%~nI.part.mkv" (
+            echo %ESC%[91mWARNING: No output file.%ESC%[0m
+            exit /b
+        )
+        move /Y "_Converted\%%~nI.part.mkv" "_Converted\%%~nI.mkv" >nul
+        if exist "_Converted\%%~nI.mkv" (
+            if "%EDIT_TAGS%"=="1" call :EDIT_TAGS "_Converted\%%~nI.mkv"
+            call :REMUX_IF_NEEDED "%%I" "_Converted\%%~nI.mkv"
+        )
+        for /L %%X in (5,-1,1) do (
+            echo Waiting for %%X seconds...
+            timeout /t 1 >nul
+        )
+        echo.
+        set "SKIP_FILE=1"
+    )
+    if not defined SKIP_FILE (
+        %DBG% ==========================================
+        %DBG% File: %%I
+        %DBG% CROP_MODE: "!CROP_MODE!"
+        %DBG% ==========================================
 
-		call :SETCROP x x x !CROP_PARAM!
+        call :SETCROP x x x !CROP_PARAM!
 
-		if "!AUDIO!"=="AUTO_LOGIC" (
-			call :APPLY_DYNAMIC_AUDIO "%%I" "!AUDIO_MODE!"
-		) else (
-			set "AUDIO_ARGS=!AUDIO!"
-		)
+        if "!AUDIO!"=="AUTO_LOGIC" (
+            call :APPLY_DYNAMIC_AUDIO "%%I" "!AUDIO_MODE!"
+        ) else (
+            set "AUDIO_ARGS=!AUDIO!"
+        )
 
-		if "%ENCODER%"=="h264_nvenc" (
-			call :SETQUALITY-H264
-		) else if "%ENCODER%"=="hevc_nvenc" (
-			call :SETQUALITY-HEVC
-		) else if "%ENCODER%"=="av1_nvenc" (
-			call :SETQUALITY-HEVC
-		)
+        if "%ENCODER%"=="h264_nvenc" (
+            call :SETQUALITY-H264
+        ) else if "%ENCODER%"=="hevc_nvenc" (
+            call :SETQUALITY-HEVC
+        ) else if "%ENCODER%"=="av1_nvenc" (
+            call :SETQUALITY-HEVC
+        )
 
-		if "!AUTO_Q_FALLBACK!"=="1" (
-			echo %ESC%[91mWARNING: No year found in filename. Falling back to default quality (!QUALITY!^).%ESC%[0m
-		)
+        if "!AUTO_Q_FALLBACK!"=="1" (
+            echo %ESC%[91mWARNING: No year found in filename. Falling back to default quality (!QUALITY!^).%ESC%[0m
+        )
 
-		if /i "!CROP_MODE!"=="AUTO" set "CROP_VAL="
+        if /i "!CROP_MODE!"=="AUTO" set "CROP_VAL="
 
-		if /i "!CROP_MODE!"=="AUTO" (
-			set "PROBE_OK=0"
-			%DBG% RUN_PROBE is being executed
-			call :RUN_PROBE "%%I"
+        if /i "!CROP_MODE!"=="AUTO" (
+            set "PROBE_OK=0"
+            %DBG% RUN_PROBE is being executed
+            call :RUN_PROBE "%%I"
 
-			if "!PROBE_OK!"=="0" (
-				if "!IS_AVS!"=="1" (
-					%DBG% RUN_PROBE failed for AviSynth script, continuing without crop
-					if defined PROBE_REASON (
-						echo %ESC%[91mWARNING: Probe failed for AviSynth script ^(!PROBE_REASON!^) - continuing without auto-crop.%ESC%[0m
-					) else (
-						echo %ESC%[91mWARNING: Probe failed for AviSynth script - continuing without auto-crop.%ESC%[0m
-					)
-				) else (
-					%DBG% RUN_PROBE failed, moving file to _Check
-					if defined PROBE_REASON (
-						echo %ESC%[91mWARNING: Auto-crop rejected ^(!PROBE_REASON!^). Moving file to _Check.%ESC%[0m
-					) else (
-						echo %ESC%[91mWARNING: Probe failed or source too small. Moving file to _Check.%ESC%[0m
-					)
-					call :ENSURE_DIR "_Check"
-					move /Y "%%I" "_Check\" >nul
-					set "SKIP_FILE=1"
-				)
-			) else (
-				set "CROP_VAL=crop=!AUTO_RECT!"
-				%DBG% AUTO-CROP final result: !CROP_VAL!
-			)
-		)
+            if "!PROBE_OK!"=="0" (
+                if "!IS_AVS!"=="1" (
+                    %DBG% RUN_PROBE failed for AviSynth script, continuing without crop
+                    if defined PROBE_REASON (
+                        echo %ESC%[91mWARNING: Probe failed for AviSynth script ^(!PROBE_REASON!^) - continuing without auto-crop.%ESC%[0m
+                    ) else (
+                        echo %ESC%[91mWARNING: Probe failed for AviSynth script - continuing without auto-crop.%ESC%[0m
+                    )
+                ) else (
+                    %DBG% RUN_PROBE failed, moving file to _Check
+                    if defined PROBE_REASON (
+                        echo %ESC%[91mWARNING: Auto-crop rejected ^(!PROBE_REASON!^). Moving file to _Check.%ESC%[0m
+                    ) else (
+                        echo %ESC%[91mWARNING: Probe failed or source too small. Moving file to _Check.%ESC%[0m
+                    )
+                    call :ENSURE_DIR "_Check"
+                    move /Y "%%I" "_Check\" >nul
+                    set "SKIP_FILE=1"
+                )
+            ) else (
+                set "CROP_VAL=crop=!AUTO_RECT!"
+                %DBG% AUTO-CROP final result: !CROP_VAL!
+            )
+        )
 
-		set "crop_x=0" & set "crop_y=0"
-		if defined CROP_VAL (
-			for /f "tokens=3,4 delims=:" %%a in ("!CROP_VAL!") do (
-				set "crop_x=%%a"
-				set "crop_y=%%b"
-			)
-		)
+        set "crop_x=0" & set "crop_y=0"
+        if defined CROP_VAL (
+            for /f "tokens=3,4 delims=:" %%a in ("!CROP_VAL!") do (
+                set "crop_x=%%a"
+                set "crop_y=%%b"
+            )
+        )
 
-		set "VF_CHAIN="
-		if defined CROP_VAL set "VF_CHAIN=!CROP_VAL!"
-		if defined FILTER (
-			if defined VF_CHAIN (set "VF_CHAIN=!VF_CHAIN!,!FILTER!") else (set "VF_CHAIN=!FILTER!")
-		)
-		if defined MODE (
-			if defined VF_CHAIN (set "VF_CHAIN=!VF_CHAIN!,!MODE!") else (set "VF_CHAIN=!MODE!")
-		)
+        set "VF_CHAIN="
+        if defined CROP_VAL set "VF_CHAIN=!CROP_VAL!"
+        if defined FILTER (
+            if defined VF_CHAIN (set "VF_CHAIN=!VF_CHAIN!,!FILTER!") else (set "VF_CHAIN=!FILTER!")
+        )
+        if defined MODE (
+            if defined VF_CHAIN (set "VF_CHAIN=!VF_CHAIN!,!MODE!") else (set "VF_CHAIN=!MODE!")
+        )
 
-		set "VF_PARAM="
-		if defined VF_CHAIN set "VF_PARAM=-vf !VF_CHAIN!"
+        set "VF_PARAM="
+        if defined VF_CHAIN set "VF_PARAM=-vf !VF_CHAIN!"
 
-		setlocal DisableDelayedExpansion
-		powershell -command "write-output ('file:///' + (get-item '%%~dpI').FullName.Replace('\', '/') -replace [char]34, [char]7 -replace ' ', '%%20' -replace '#', '%%23' -replace [char]39, '%%27' -replace '!', '%%21' -replace '\(', '%%28' -replace '\)', '%%29')"
-		endlocal
+        setlocal DisableDelayedExpansion
+        powershell -command "write-output ('file:///' + (get-item '%%~dpI').FullName.Replace('\', '/') -replace [char]34, [char]7 -replace ' ', '%%20' -replace '#', '%%23' -replace [char]39, '%%27' -replace '!', '%%21' -replace '\(', '%%28' -replace '\)', '%%29')"
+        endlocal
 
-		if "!IS_AVS!"=="0" mediainfo --Inform="General;%%Duration/String2%% - %%FileSize/String4%%" "%%I"
+        if "!IS_AVS!"=="0" mediainfo --Inform="General;%%Duration/String2%% - %%FileSize/String4%%" "%%I"
 
-		%DBG% Parameters:
-		%DBG%   CROP   = "!CROP_VAL!"
-		%DBG%   FILTER = "!VF_PARAM!"
-		%DBG%   MODE   = "!MODE!"
-		%DBG%   SEEK   = "!SEEK_PARAM!"
-		%DBG%   AUDIO  = "!AUDIO!"
+        %DBG% Parameters:
+        %DBG%   CROP   = "!CROP_VAL!"
+        %DBG%   FILTER = "!VF_PARAM!"
+        %DBG%   MODE   = "!MODE!"
+        %DBG%   SEEK   = "!SEEK_PARAM!"
+        %DBG%   AUDIO  = "!AUDIO!"
 
-		if not defined SKIP_FILE (
+        if not defined SKIP_FILE (
             set "DEC_PARAM=!DECODER_PARAM!"
             if "!IS_AVS!"=="1" set "DEC_PARAM="
             ffmpeg %FF_FLAGS% !DEC_PARAM! !SEEK_PARAM! -i "%%I" -map 0:v:0 -map 0:a? -map 0:s? -c:v %ENCODER% -profile:v %PROFILE% -level:v auto -rc:v vbr -cq:v !QUALITY! !PRESET! -multipass:v fullres -spatial-aq:v 1 -temporal-aq:v 1 -aq-strength:v 10 -rc-lookahead:v 24 !TUNING! !B_REF! !VF_PARAM! !AF_PARAM! !AUDIO_ARGS! -c:s copy -map_metadata 0 -map_chapters 0 "_Converted\%%~nI.part.mkv"
-			set "RC=!ERRORLEVEL!"
-			if not "!RC!"=="0" (
-				if exist "_Converted\%%~nI.part.mkv" del /Q "_Converted\%%~nI.part.mkv" >nul 2>&1
-				echo %ESC%[91mWARNING: Encoding failed or cancelled. Source not moved.%ESC%[0m
-				exit /b
-			)
-			if not exist "_Converted\%%~nI.part.mkv" (
-				echo %ESC%[91mWARNING: No output file.%ESC%[0m
-				exit /b
-			)
-			move /Y "_Converted\%%~nI.part.mkv" "_Converted\%%~nI.mkv" >nul
-			if not exist "_Converted\%%~nI.mkv" (
-				echo %ESC%[91mWARNING: Rename failed.%ESC%[0m
-				exit /b
-			)
+            set "RC=!ERRORLEVEL!"
+            if not "!RC!"=="0" (
+                if exist "_Converted\%%~nI.part.mkv" del /Q "_Converted\%%~nI.part.mkv" >nul 2>&1
+                echo %ESC%[91mWARNING: Encoding failed or cancelled. Source not moved.%ESC%[0m
+                exit /b
+            )
+            if not exist "_Converted\%%~nI.part.mkv" (
+                echo %ESC%[91mWARNING: No output file.%ESC%[0m
+                exit /b
+            )
+            move /Y "_Converted\%%~nI.part.mkv" "_Converted\%%~nI.mkv" >nul
+            if not exist "_Converted\%%~nI.mkv" (
+                echo %ESC%[91mWARNING: Rename failed.%ESC%[0m
+                exit /b
+            )
 
-			if exist "_Converted\%%~nI.mkv" (
-				if "%EDIT_TAGS%"=="1" call :EDIT_TAGS "_Converted\%%~nI.mkv"
-				call :REMUX_IF_NEEDED "%%I" "_Converted\%%~nI.mkv"
-			)
+            if exist "_Converted\%%~nI.mkv" (
+                if "%EDIT_TAGS%"=="1" call :EDIT_TAGS "_Converted\%%~nI.mkv"
+                call :REMUX_IF_NEEDED "%%I" "_Converted\%%~nI.mkv"
+            )
 
-			for /L %%X in (5,-1,1) do (
-				echo Waiting for %%X seconds...
-				timeout /t 1 >nul
-			)
-			echo.
-		)
-	)
+            for /L %%X in (5,-1,1) do (
+                echo Waiting for %%X seconds...
+                timeout /t 1 >nul
+            )
+            echo.
+        )
+    )
 )
 exit /b
 
@@ -580,15 +580,15 @@ call :VALIDATE_ONE "%7" TOK_DECODER decoder 7
 call :VALIDATE_ONE "%8" TOK_CHKENC  chkenc  8
 
 if defined SEEK_ARG (
-	set "SEEK_ARG_OK=0"
-	if /i "!SEEK_ARG!"=="seek" set "SEEK_ARG_OK=1"
-	if /i "!SEEK_ARG:~0,5!"=="seek=" set "SEEK_ARG_OK=1"
-	if "!SEEK_ARG_OK!"=="1" (
-		call :VALIDATE_SEEK "!SEEK_ARG!"
-	) else (
-		set "ERR_MSG=Invalid argument '!SEEK_ARG!' at position 9. Use seek=<hh:mm:ss.ms>, e.g. seek=00:00:30.989"
-		goto :PARAM_ERROR
-	)
+    set "SEEK_ARG_OK=0"
+    if /i "!SEEK_ARG!"=="seek" set "SEEK_ARG_OK=1"
+    if /i "!SEEK_ARG:~0,5!"=="seek=" set "SEEK_ARG_OK=1"
+    if "!SEEK_ARG_OK!"=="1" (
+        call :VALIDATE_SEEK "!SEEK_ARG!"
+    ) else (
+        set "ERR_MSG=Invalid argument '!SEEK_ARG!' at position 9. Use seek=<hh:mm:ss.ms>, e.g. seek=00:00:30.989"
+        goto :PARAM_ERROR
+    )
 )
 
 exit /b
@@ -598,9 +598,9 @@ if "%~1"=="" exit /b
 set "VALID=0"
 for %%A in (!%2!) do if /i "%~1"=="%%A" set "VALID=1"
 if "!VALID!"=="0" (
-	set "ERR_MSG=Invalid %3 '%~1' at position %4. Valid values: [!%2: =|!]"
-	set "PARAM_ERR=1"
-	echo %ESC%[91mERROR: !ERR_MSG!%ESC%[0m
+    set "ERR_MSG=Invalid %3 '%~1' at position %4. Valid values: [!%2: =|!]"
+    set "PARAM_ERR=1"
+    echo %ESC%[91mERROR: !ERR_MSG!%ESC%[0m
 )
 exit /b
 
@@ -608,14 +608,14 @@ exit /b
 set "SEEK_RAW=%~1"
 set "SEEK_VAL=!SEEK_RAW:~5!"
 if not defined SEEK_VAL (
-	set "ERR_MSG=Missing value for seek at position 9. Use seek=<hh:mm:ss.ms>, e.g. seek=00:00:30.989"
-	goto :PARAM_ERROR
+    set "ERR_MSG=Missing value for seek at position 9. Use seek=<hh:mm:ss.ms>, e.g. seek=00:00:30.989"
+    goto :PARAM_ERROR
 )
 set "SEEK_CHECK=ERR"
 for /f "usebackq delims=" %%S in (`powershell -NoProfile -Command "if ('!SEEK_VAL!' -match '^(?:[0-9]+:)?(?:[0-9]+:)?[0-9]+(?:\.[0-9]+)?$') { 'OK' } else { 'ERR' }"`) do set "SEEK_CHECK=%%S"
 if not "!SEEK_CHECK!"=="OK" (
-	set "ERR_MSG=Invalid seek value '%~1' at position 9. Use seek=<hh:mm:ss.ms>, e.g. seek=00:00:30.989"
-	goto :PARAM_ERROR
+    set "ERR_MSG=Invalid seek value '%~1' at position 9. Use seek=<hh:mm:ss.ms>, e.g. seek=00:00:30.989"
+    goto :PARAM_ERROR
 )
 exit /b
 
@@ -694,10 +694,10 @@ for %%Z in ("%PS_SET_FILE%") do %DBG% EDIT_TAGS: set_file_size=%%~zZ
 call "%PS_SET_FILE%"
 
 if defined EDIT_ACTIONS (
-	for /f %%L in ('powershell -NoProfile -Command "Write-Output $env:EDIT_ACTIONS.Length" 2^>nul') do %DBG% EDIT_TAGS: edit_actions_length=%%L
-	%DBG% EDIT_TAGS: edit_actions_head=!EDIT_ACTIONS:~0,200!
+    for /f %%L in ('powershell -NoProfile -Command "Write-Output $env:EDIT_ACTIONS.Length" 2^>nul') do %DBG% EDIT_TAGS: edit_actions_length=%%L
+    %DBG% EDIT_TAGS: edit_actions_head=!EDIT_ACTIONS:~0,200!
 ) else (
-	%DBG% EDIT_TAGS: edit_actions_undefined
+    %DBG% EDIT_TAGS: edit_actions_undefined
 )
 
 %DBG% EDIT_TAGS: running mkvpropedit...
@@ -709,10 +709,10 @@ if defined EDIT_ACTIONS (
 %DBG% EDIT_TAGS: mkvpropedit_exit_code=!ERRORLEVEL!
 
 if errorlevel 1 (
-	echo mkvpropedit failed
-	call :ENSURE_DIR "_Check"
-	move "%FILE%" "_Check\" >nul
-	endlocal & exit /b 1
+    echo mkvpropedit failed
+    call :ENSURE_DIR "_Check"
+    move "%FILE%" "_Check\" >nul
+    endlocal & exit /b 1
 )
 
 for %%Z in ("!FILE!") do %DBG% EDIT_TAGS: file_size_after=%%~zZ
@@ -755,34 +755,34 @@ goto :BRANCH_HEALTHY
 call :ENSURE_DIR "_Check"
 set "MOVE_OK=0"
 if exist "!SOURCE!" (
-	move /Y "!SOURCE!" "_Check\" >nul
-	if not errorlevel 1 set "MOVE_OK=1"
+    move /Y "!SOURCE!" "_Check\" >nul
+    if not errorlevel 1 set "MOVE_OK=1"
 ) else (
-	set "MOVE_OK=1"
+    set "MOVE_OK=1"
 )
 if "!MOVE_OK!"=="1" (
-	if /i not "!SOURCE!"=="!CONVERTED!" (
-		if exist "!CONVERTED!" del /F "!CONVERTED!" >nul
-		%DBG% REMUX_IF_NEEDED: broken file, source moved to _Check, _Converted cleaned
-	) else (
-		%DBG% REMUX_IF_NEEDED: broken file, source moved to _Check (same path as _Converted)
-	)
+    if /i not "!SOURCE!"=="!CONVERTED!" (
+        if exist "!CONVERTED!" del /F "!CONVERTED!" >nul
+        %DBG% REMUX_IF_NEEDED: broken file, source moved to _Check, _Converted cleaned
+    ) else (
+        %DBG% REMUX_IF_NEEDED: broken file, source moved to _Check (same path as _Converted)
+    )
 ) else (
-	%DBG% REMUX_IF_NEEDED: broken file, move FAILED, _Converted preserved
+    %DBG% REMUX_IF_NEEDED: broken file, move FAILED, _Converted preserved
 )
 endlocal & exit /b 0
 
 :BRANCH_HEALTHY
 if defined FF_STREAMS if not defined MI_VIDEO_COUNT set "NEEDS_REMUX=1"
 if "!NEEDS_REMUX!"=="1" (
-	set "REMUX_TMP=!FILE!.remux.tmp"
-	mkvmerge -o "!REMUX_TMP!" "!FILE!" >nul 2>&1
-	if exist "!REMUX_TMP!" (
-		move /Y "!REMUX_TMP!" "!FILE!" >nul
-		%DBG% REMUX_IF_NEEDED: re-muxed
-	) else (
-		%DBG% REMUX_IF_NEEDED: mkvmerge failed, file left as-is
-	)
+    set "REMUX_TMP=!FILE!.remux.tmp"
+    mkvmerge -o "!REMUX_TMP!" "!FILE!" >nul 2>&1
+    if exist "!REMUX_TMP!" (
+        move /Y "!REMUX_TMP!" "!FILE!" >nul
+        %DBG% REMUX_IF_NEEDED: re-muxed
+    ) else (
+        %DBG% REMUX_IF_NEEDED: mkvmerge failed, file left as-is
+    )
 )
 endlocal & exit /b 0
 
@@ -798,28 +798,28 @@ if /i "!TARGET_CODEC!"=="ac3"  (set "BR_LOW=192k" & set "BR_HIGH=384k")
 if /i "!TARGET_CODEC!"=="aac"  (set "BR_LOW=128k" & set "BR_HIGH=256k")
 if /i "!TARGET_CODEC!"=="eac3" (set "BR_LOW=320k" & set "BR_HIGH=640k")
 if /i "!TARGET_CODEC!"=="aacs" (
-	set "TARGET_CODEC=aac"
-	set "FORCE_STEREO=1"
-	set "BR_LOW=128k"
-	set "BR_HIGH=128k"
+    set "TARGET_CODEC=aac"
+    set "FORCE_STEREO=1"
+    set "BR_LOW=128k"
+    set "BR_HIGH=128k"
 )
 
 for /f "usebackq tokens=1,2 delims=," %%A in (`ffprobe -hide_banner -v error -select_streams a -show_entries stream^=codec_name^,channels -of csv^=p^=0 "!SOURCE_FILE!"`) do (
-	set "CUR_CODEC=%%A"
-	set "CUR_CHANNELS=%%B"
-	
-	if !CUR_CHANNELS! LEQ 2 (set "BITRATE=!BR_LOW!") else (set "BITRATE=!BR_HIGH!")
-	
-	if "!FORCE_STEREO!"=="1" (
-		set "AUDIO_ARGS=!AUDIO_ARGS! -c:a:!IDX_TARGET! aac -ac:a:!IDX_TARGET! 2 -b:a:!IDX_TARGET! 128k"
-	) else if /i "!CUR_CODEC!"=="!TARGET_CODEC!" (
-		set "AUDIO_ARGS=!AUDIO_ARGS! -c:a:!IDX_TARGET! copy"
-	) else (
-		set "AUDIO_ARGS=!AUDIO_ARGS! -c:a:!IDX_TARGET! !TARGET_CODEC!"
-		if /i "!TARGET_CODEC!"=="ac3" if !CUR_CHANNELS! GTR 2 set "AUDIO_ARGS=!AUDIO_ARGS! -ac:a:!IDX_TARGET! 6"
-		set "AUDIO_ARGS=!AUDIO_ARGS! -b:a:!IDX_TARGET! !BITRATE!"
-	)
-	set /a "IDX_TARGET+=1"
+    set "CUR_CODEC=%%A"
+    set "CUR_CHANNELS=%%B"
+    
+    if !CUR_CHANNELS! LEQ 2 (set "BITRATE=!BR_LOW!") else (set "BITRATE=!BR_HIGH!")
+    
+    if "!FORCE_STEREO!"=="1" (
+        set "AUDIO_ARGS=!AUDIO_ARGS! -c:a:!IDX_TARGET! aac -ac:a:!IDX_TARGET! 2 -b:a:!IDX_TARGET! 128k"
+    ) else if /i "!CUR_CODEC!"=="!TARGET_CODEC!" (
+        set "AUDIO_ARGS=!AUDIO_ARGS! -c:a:!IDX_TARGET! copy"
+    ) else (
+        set "AUDIO_ARGS=!AUDIO_ARGS! -c:a:!IDX_TARGET! !TARGET_CODEC!"
+        if /i "!TARGET_CODEC!"=="ac3" if !CUR_CHANNELS! GTR 2 set "AUDIO_ARGS=!AUDIO_ARGS! -ac:a:!IDX_TARGET! 6"
+        set "AUDIO_ARGS=!AUDIO_ARGS! -b:a:!IDX_TARGET! !BITRATE!"
+    )
+    set /a "IDX_TARGET+=1"
 )
 exit /b
 
@@ -870,8 +870,8 @@ endlocal & set "PROBE_REASON=%PROBE_REJECT%" & exit /b 1
 :PROBE_OK
 set "TEMP_RECT=%PROBE_CROP_RECT%"
 endlocal & (
-	set "AUTO_RECT=%TEMP_RECT%"
-	set "PROBE_OK=1"
+    set "AUTO_RECT=%TEMP_RECT%"
+    set "PROBE_OK=1"
 )
 exit /b 0
 
@@ -900,23 +900,23 @@ set "LINE=!LEFT!["
 set FIRST=1
 set WRAP=115
 if /i "%TOKVAR%"=="TOK_SEEK" (
-	echo !LEFT![!TOK_SEEK!]
-	endlocal & exit /b
+    echo !LEFT![!TOK_SEEK!]
+    endlocal & exit /b
 )
 
 for %%T in (!%TOKVAR%!) do (
-	if "!FIRST!"=="1" (
-		set FIRST=0
-		set "LINE=!LINE!%%T"
-	) else (
-		set "TEST=!LINE!|%%T"
-		if not "!TEST:~0,%WRAP%!"=="!TEST!" (
-			echo !LINE!]
-			set "LINE=!INDENT! [%%T"
-		) else (
-			set "LINE=!LINE!|%%T"
-		)
-	)
+    if "!FIRST!"=="1" (
+        set FIRST=0
+        set "LINE=!LINE!%%T"
+    ) else (
+        set "TEST=!LINE!|%%T"
+        if not "!TEST:~0,%WRAP%!"=="!TEST!" (
+            echo !LINE!]
+            set "LINE=!INDENT! [%%T"
+        ) else (
+            set "LINE=!LINE!|%%T"
+        )
+    )
 )
 
 echo !LINE!]
