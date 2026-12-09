@@ -6,7 +6,7 @@ Batch-Videotranscoding-Wrapper für **NVEncC64** und **FFmpeg** mit automatische
 
 - **Auto-Crop** — `ffmpeg cropdetect` an 3 relativen Zeitpunkten (15/45/75 %), Median, striktes Snapping auf Standard-Auflösungen (Full-HD- und HD-Tabellen; kein freier Beschnitt)
 - **Auto-Quality** — Qualitätsstufe anhand des Jahrzehnts im Dateinamen (`(19xx)` = hq, `(20xx)` = def)
-- **Auto-Skip** — bereits im Zielcodec vorliegende Dateien werden verschoben; abweichende Audiospuren werden per FFmpeg neu encodiert (Video bleibt `copy`)
+- **Auto-Skip** — bereits im Zielcodec vorliegende Dateien werden verschoben; abweichende Audiospuren werden neu encodiert (Video bleibt `copy`)
 - **Audio-Encoding** — AC3, AAC, E-AC3 oder direkte Kopie (auch selektive Streams)
 - **Filter/Mode** — Denoise, Sharpening, Super-Resolution, VSR, Deinterlacing, HDR→SDR u. v. m.
 - **VHS-Restore** — Feldreparatur + Deinterlacing für VHS-Captures (`vhsRestore`, ONNX-Modell PAL/SECAM; NVEncC only)
@@ -71,10 +71,10 @@ ffmpeg_wrapper    <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [
 
 | Wert | Verhalten |
 |------|-----------|
-| `ac3` (default) | AC3, Stereo → 192k, 5.1 → 384k, 7.1 → 5.1-Downmix. FFmpeg: pro Stream dynamisch — passender Codec wird kopiert, sonst neu encodiert |
-| `aac` | AAC, Stereo → 128k, 5.1 → 256k. FFmpeg: pro Stream dynamisch (kopieren/encodieren) |
-| `aacs` | AAC, alle Streams auf Stereo 128k (FFmpeg-Audio-Reencode: konforme AAC-≤2ch-Spuren bleiben `copy`) |
-| `eac3` | E-AC3, Stereo → 320k, 5.1 → 640k. FFmpeg: pro Stream dynamisch |
+| `ac3` (default) | AC3: Stereo → 192k, 5.1 → 384k, 7.1 → 5.1-Downmix. Beide Wrapper: passende Spuren `copy`, andere neu encodiert |
+| `aac` | AAC: Stereo → 128k, 5.1 → 256k. Beide Wrapper: passende Spuren `copy`, andere neu encodiert |
+| `aacs` | AAC, alle Spuren 2ch 128k; im Audio-Reencode bleiben konforme AAC-≤2ch-Spuren `copy` |
+| `eac3` | E-AC3: Stereo → 320k, 5.1 → 640k. Beide Wrapper: passende Spuren `copy`, andere neu encodiert |
 | `copy` | Alle Audiostreams unverändert kopieren |
 | `copy1` | Nur Stream 1 kopieren |
 | `copy2` | Nur Stream 2 kopieren |

@@ -811,7 +811,9 @@ for /f "usebackq tokens=1,2 delims=," %%A in (`ffprobe -hide_banner -v error -se
 	) else if /i "!CUR_CODEC!"=="!TARGET_CODEC!" (
 		set "AUDIO_ARGS=!AUDIO_ARGS! -c:a:!IDX_TARGET! copy"
 	) else (
-		set "AUDIO_ARGS=!AUDIO_ARGS! -c:a:!IDX_TARGET! !TARGET_CODEC! -b:a:!IDX_TARGET! !BITRATE!"
+		set "AUDIO_ARGS=!AUDIO_ARGS! -c:a:!IDX_TARGET! !TARGET_CODEC!"
+		if /i "!TARGET_CODEC!"=="ac3" if !CUR_CHANNELS! GTR 2 set "AUDIO_ARGS=!AUDIO_ARGS! -ac:a:!IDX_TARGET! 6"
+		set "AUDIO_ARGS=!AUDIO_ARGS! -b:a:!IDX_TARGET! !BITRATE!"
 	)
 	set /a "IDX_TARGET+=1"
 )

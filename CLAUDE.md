@@ -13,7 +13,7 @@ Monorepo für zwei Encoding-Wrapper plus gemeinsame Hilfsskripte. Dieses Dokumen
 ├─ nvencc\
 │  └─ nvencc64_wrapper.cmd       (1274 Zeilen)
 ├─ ffmpeg\
-│  ├─ ffmpeg_wrapper.cmd         (1274 Zeilen)
+│  ├─ ffmpeg_wrapper.cmd         (1276 Zeilen)
 │  ├─ ffmpeg_audio_converter.cmd
 │  ├─ ffmpeg_avs.cmd
 │  └─ ffmpeg_video_converter.cmd
@@ -107,7 +107,7 @@ Stand ohne Part-Handling: Commit `a145433`.
 
 ### Tokens/Aufruf
 `ffmpeg_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chkenc] [seek=<hh:mm:ss.ms>]`
-- `TOK_AUDIO` wie NVEncC inkl. `aacs` (AAC 2ch 128k; im Audio-Reencode bleiben konforme AAC-≤2ch-Spuren `copy`).
+- `TOK_AUDIO` wie NVEncC inkl. `aacs` (AAC 2ch 128k; im Audio-Reencode bleiben konforme AAC-≤2ch-Spuren `copy`). Audio-Targets verhalten sich wie NVEncC: passende Spuren `copy`, andere encodiert; `ac3` >2ch → 5.1.
 - Crop-Tokens wie NVEncC (59), aber eigene Umsetzung: `crop=…` bzw. `zscale=…:filter=spline36` für Resize-Profile (`720*`, `1080*`, `2160*`, `43`, `169`).
 - `1440f` skaliert die volle Fläche (`zscale=w=1440:h=1080`), `1440` croppt zentriert.
 - Case-insensitiv (`if /i`) für alle Token-Parameter.
