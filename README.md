@@ -1,3 +1,5 @@
+<img width="1608" height="894" alt="image" src="https://github.com/user-attachments/assets/7ae14094-4f88-424a-90fa-ea2fdcbea15e" />
+
 # Video_Wrappers
 
 Batch-Videotranscoding-Wrapper für **NVEncC64** und **FFmpeg** mit automatischer Crop-Erkennung, Qualitätsautomatik, Audio-Behandlung und Metadaten-Bereinigung. Beide Wrapper haben dieselbe Aufrufsyntax; Unterschiede sind in Klammern markiert.
