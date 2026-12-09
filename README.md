@@ -29,14 +29,14 @@ Batch video transcoding wrappers for **NVEncC64** and **FFmpeg** with a professi
 
 Available on `PATH`:
 
-```
-ffmpeg.exe
-ffprobe.exe
-mediainfo.exe
-mkvpropedit.exe
-mkvmerge.exe
-nvencc64.exe
-```
+| Executable | Repository |
+|---|---|
+| `ffmpeg.exe` | [FFmpeg/FFmpeg](https://github.com/FFmpeg/FFmpeg) |
+| `ffprobe.exe` | [FFmpeg/FFmpeg](https://github.com/FFmpeg/FFmpeg) |
+| `mediainfo.exe` | [MediaArea/MediaInfo](https://github.com/MediaArea/MediaInfo) |
+| `mkvpropedit.exe` | [mbunkus/mkvtoolnix](https://github.com/mbunkus/mkvtoolnix) |
+| `mkvmerge.exe` | [mbunkus/mkvtoolnix](https://github.com/mbunkus/mkvtoolnix) |
+| `nvencc64.exe` | [rigaya/NVEnc](https://github.com/rigaya/NVEnc) |
 
 ## Input formats
 
