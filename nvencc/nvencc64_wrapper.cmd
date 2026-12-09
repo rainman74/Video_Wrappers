@@ -996,6 +996,7 @@ function Get-Median {
 function Set-Reject ($Reason) {
     Write-Status "REJECTED: $Reason"
     "SET NVEnc_Reject=$Reason" | Out-File -Encoding ASCII $SetFile
+    "SET PROBE_REJECT=$Reason" | Out-File -Encoding ASCII $SetFile -Append
     exit 8
 }
 $ffmpegCmd = (get-command ffmpeg.exe).source
@@ -1126,6 +1127,7 @@ if ($ExitCode -eq 0) {
         # nothing (further) to crop - also covers natively cropped sources
         "SET NVEnc_Crop=0:0:0:0" | Out-File -Encoding ASCII $SetFile
         "SET NVEnc_Res=${OrigWidth}x${OrigHeight}" | Out-File -Encoding ASCII $SetFile -Append
+        "SET PROBE_CROP_RECT=${OrigWidth}:${OrigHeight}:0:0" | Out-File -Encoding ASCII $SetFile -Append
         exit 0
     }
     if ($TotalV -gt 4 -and $TotalH -gt 10) {
@@ -1160,6 +1162,7 @@ if ($ExitCode -eq 0) {
             $Side = [int](($OrigWidth - $BestW) / 2)
             "SET NVEnc_Crop=${Side}:0:${Side}:0" | Out-File -Encoding ASCII $SetFile
             "SET NVEnc_Res=${BestW}x${OrigHeight}" | Out-File -Encoding ASCII $SetFile -Append
+            "SET PROBE_CROP_RECT=${BestW}:${OrigHeight}:${Side}:0" | Out-File -Encoding ASCII $SetFile -Append
             exit 0
         }
     } else {
@@ -1181,6 +1184,7 @@ if ($ExitCode -eq 0) {
                 $Top = [int](($OrigHeight - $TargetH) / 2)
                 "SET NVEnc_Crop=0:${Top}:0:${Top}" | Out-File -Encoding ASCII $SetFile
                 "SET NVEnc_Res=${OrigWidth}x${TargetH}" | Out-File -Encoding ASCII $SetFile -Append
+                "SET PROBE_CROP_RECT=${OrigWidth}:${TargetH}:0:${Top}" | Out-File -Encoding ASCII $SetFile -Append
                 exit 0
             }
         }

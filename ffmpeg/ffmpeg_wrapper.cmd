@@ -991,202 +991,230 @@ exit /b 0
 
 #PS_RUN_PROBE_BEGIN#
 param(
-	[Parameter(Position=0, Mandatory=$true)]
-	[string]$VideoFile,
-	[Parameter(Mandatory=$true)]
-	[string]$SetFile,
-	[Parameter(Mandatory=$true)]
-	[string]$StatusFile
+    [Parameter(Position=0, Mandatory=$true)]
+    [string]$VideoFile,
+    [Parameter(Mandatory=$true)]
+    [string]$SetFile,
+    [Parameter(Mandatory=$true)]
+    [string]$StatusFile
 )
 $ExitCode = 0
 $RejectReason = $null
 function Write-Status ($Message) {
-	$Timestamp = Get-Date -Format "HH:mm:ss"
-	Add-Content -Path $StatusFile -Value "[$Timestamp] $Message"
+    $Timestamp = Get-Date -Format "HH:mm:ss"
+    Add-Content -Path $StatusFile -Value "[$Timestamp] $Message"
 }
 function Get-Median {
-	param([int[]]$Numbers)
-	$Count = $Numbers.Count
-	if ($Count -eq 0) { return 0 }
-	$Sorted = $Numbers | Sort-Object
-	if ($Count % 2 -eq 1) {
-		return $Sorted[[math]::Floor($Count / 2)]
-	} else {
-		return [int](($Sorted[($Count / 2) - 1] + $Sorted[$Count / 2]) / 2)
-	}
+    param([int[]]$Numbers)
+    $Count = $Numbers.Count
+    if ($Count -eq 0) { return 0 }
+    $Sorted = $Numbers | Sort-Object
+    if ($Count % 2 -eq 1) {
+        return $Sorted[[math]::Floor($Count / 2)]
+    } else {
+        return [int](($Sorted[($Count / 2) - 1] + $Sorted[$Count / 2]) / 2)
+    }
 }
 function Set-Reject ($Reason) {
-	Write-Status "REJECTED: $Reason"
-	"SET PROBE_REJECT=$Reason" | Out-File -Encoding ASCII $SetFile
-	exit 8
+    Write-Status "REJECTED: $Reason"
+    "SET NVEnc_Reject=$Reason" | Out-File -Encoding ASCII $SetFile
+    "SET PROBE_REJECT=$Reason" | Out-File -Encoding ASCII $SetFile -Append
+    exit 8
 }
-$StandardResolutions = @{
-	384 = @{ Crop="0:192:0:192"; Res="1920x696" }
-	328 = @{ Crop="0:164:0:164"; Res="1920x752" }
-	312 = @{ Crop="0:156:0:156"; Res="1920x768" }
-	280 = @{ Crop="0:140:0:140"; Res="1920x800" }
-	276 = @{ Crop="0:138:0:138"; Res="1920x804" }
-	272 = @{ Crop="0:136:0:136"; Res="1920x808" }
-	268 = @{ Crop="0:134:0:134"; Res="1920x812" }
-	264 = @{ Crop="0:132:0:132"; Res="1920x816" }
-	208 = @{ Crop="0:104:0:104"; Res="1920x872" }
-	160 = @{ Crop="0:80:0:80";	Res="1920x920" }
-	120 = @{ Crop="0:60:0:60";	 Res="1920x960" }
-	 68 = @{ Crop="0:34:0:34";	 Res="1920x1012" }
-	 56 = @{ Crop="0:28:0:28";	 Res="1920x1024" }
-	 44 = @{ Crop="0:22:0:22";	 Res="1920x1036" }
-	 40 = @{ Crop="0:20:0:20";	 Res="1920x1040" }
-	  0 = @{ Crop="0:0:0:0";	 Res="1920x1080" }
-}
-$StandardWidths = @(1800,1792,1788,1780,1772,1764,1500,1620,1480,1440,1420,1408,1348)
-$StandardResolutions720 = @{
-	0 = @{ Crop="0:0:0:0";	Res="1280x720" }
-	28 = @{ Crop="0:14:0:14";	Res="1280x692" }
-	80 = @{ Crop="0:40:0:40";	Res="1280x640" }
-	140 = @{ Crop="0:70:0:70";	Res="1280x580" }
-	176 = @{ Crop="0:88:0:88";	Res="1280x544" }
-	184 = @{ Crop="0:92:0:92";	Res="1280x536" }
-	256 = @{ Crop="0:128:0:128";	Res="1280x464" }
-}
-$StandardWidths720 = @(1196,1080,988,960)
-$SnapOver = 4
-$SnapUnder = 8
 $ffmpegCmd = (get-command ffmpeg.exe).source
 $ffprobeCmd = (get-command ffprobe.exe).source
+# --- strict whitelist tables: snapping only, never free crop --------------
+# Full-HD container (source width >= 1600 or height >= 1000)
+$StandardResolutions1080 = @{
+    384 = @{ Crop="0:192:0:192"; Res="1920x696" }
+    328 = @{ Crop="0:164:0:164"; Res="1920x752" }
+    312 = @{ Crop="0:156:0:156"; Res="1920x768" }
+    280 = @{ Crop="0:140:0:140"; Res="1920x800" }
+    276 = @{ Crop="0:138:0:138"; Res="1920x804" }
+    272 = @{ Crop="0:136:0:136"; Res="1920x808" }
+    268 = @{ Crop="0:134:0:134"; Res="1920x812" }
+    264 = @{ Crop="0:132:0:132"; Res="1920x816" }
+    208 = @{ Crop="0:104:0:104"; Res="1920x872" }
+    160 = @{ Crop="0:80:0:80";   Res="1920x920" }
+    120 = @{ Crop="0:60:0:60";   Res="1920x960" }
+     68 = @{ Crop="0:34:0:34";   Res="1920x1012" }
+     56 = @{ Crop="0:28:0:28";   Res="1920x1024" }
+     44 = @{ Crop="0:22:0:22";   Res="1920x1036" }
+     40 = @{ Crop="0:20:0:20";   Res="1920x1040" }
+      0 = @{ Crop="0:0:0:0";     Res="1920x1080" }
+}
+$StandardWidths1080 = @(1800,1792,1788,1780,1772,1764,1500,1620,1480,1440,1420,1408,1348)
+# HD container (1280x720 basis); mod8/mod4-preferred values only
+$StandardResolutions720 = @{
+      0 = @{ Crop="0:0:0:0";     Res="1280x720" }
+     28 = @{ Crop="0:14:0:14";   Res="1280x692" }
+     80 = @{ Crop="0:40:0:40";   Res="1280x640" }
+    140 = @{ Crop="0:70:0:70";   Res="1280x580" }
+    176 = @{ Crop="0:88:0:88";   Res="1280x544" }
+    184 = @{ Crop="0:92:0:92";   Res="1280x536" }
+    256 = @{ Crop="0:128:0:128"; Res="1280x464" }
+}
+$StandardWidths720 = @(1196,1080,988,960)
+# snap window: never cut more than 4px into the picture, tolerate up to 8px bars left
+$SnapOver  = 4
+$SnapUnder = 8
 $ProbeTimes = @()
-$Duration = 0.0
-$DurInfo = @(& $ffprobeCmd -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 $VideoFile 2>&1)
-foreach ($d in $DurInfo) {
-	if ($d -match '^\d+(\.\d+)?$') {
-		$Duration = [double]::Parse($d, [System.Globalization.CultureInfo]::InvariantCulture)
-		break
-	}
-}
-if ($Duration -gt 1.5) {
-	foreach ($f in @(0.15,0.45,0.75)) {
-		$tv = [math]::Round($Duration * $f, 3)
-		if ($tv -gt ($Duration - 0.5)) { $tv = [math]::Round($Duration - 0.5, 3) }
-		if ($tv -lt 0.2) { $tv = 0.2 }
-		$ProbeTimes += $tv.ToString("0.000", [System.Globalization.CultureInfo]::InvariantCulture)
-	}
-} else {
-	$ProbeTimes = @("0.2","0.6","1.0")
-}
 $CropResults = @()
+# --- 1) resolution, SAR and minimum size ---------------------------------
 if (-not (Test-Path $VideoFile)) { $ExitCode = 1 }
 if ($ExitCode -eq 0) {
-	$VideoInfo = @(& $ffprobeCmd -v error -select_streams v:0 -show_entries stream=width,height,sample_aspect_ratio -of default=noprint_wrappers=1:nokey=1 $VideoFile 2>&1)
-	$Dims = @($VideoInfo | Where-Object { $_ -match '^\d+$' })
-	if ($Dims.Count -lt 2) {
-		Set-Reject "could not read source resolution"
-	} else {
-		$OrigWidth	= [int]$Dims[0]
-		$OrigHeight = [int]$Dims[1]
-		if ((($OrigWidth % 2) -ne 0) -or (($OrigHeight % 2) -ne 0)) {
-			$RejectReason = "odd source dimension (${OrigWidth}x${OrigHeight})"
-		} elseif ($OrigWidth -lt 960 -or $OrigHeight -lt 464) {
-			$RejectReason = "source too small (${OrigWidth}x${OrigHeight})"
-		} else {
-			$Sar = $VideoInfo | Where-Object { $_ -match '^\d+:\d+$' } | Select-Object -First 1
-			if ($Sar -and ($Sar -notmatch '^(1:1|0:1)$')) {
-				$SarTolerance = 0.005
-				$SarRatio = 0.0
-				$SarParts = $Sar -split ':'
-				if ($SarParts.Count -eq 2 -and [double]$SarParts[1] -gt 0) {
-					$SarRatio = [double]$SarParts[0] / [double]$SarParts[1]
-				}
-				if (($SarRatio -lt (1 - $SarTolerance)) -or ($SarRatio -gt (1 + $SarTolerance))) {
-					$RejectReason = "anamorphic source (SAR $Sar) - manual crop required"
-				}
-			}
-		}
-	}
+    $VideoInfo = @(& $ffprobeCmd -v error -select_streams v:0 -show_entries stream=width,height,sample_aspect_ratio -of default=noprint_wrappers=1:nokey=1 $VideoFile 2>&1)
+    $Dims = @($VideoInfo | Where-Object { $_ -match '^\d+$' })
+    if ($Dims.Count -lt 2) {
+        Set-Reject "could not read source resolution"
+    } else {
+        $OrigWidth  = [int]$Dims[0]
+        $OrigHeight = [int]$Dims[1]
+        if ((($OrigWidth % 2) -ne 0) -or (($OrigHeight % 2) -ne 0)) {
+            $RejectReason = "odd source dimension (${OrigWidth}x${OrigHeight})"
+        } elseif ($OrigWidth -lt 960 -or $OrigHeight -lt 464) {
+            $RejectReason = "source too small (${OrigWidth}x${OrigHeight})"
+        } else {
+            $Sar = $VideoInfo | Where-Object { $_ -match '^\d+:\d+$' } | Select-Object -First 1
+            if ($Sar -and ($Sar -notmatch '^(1:1|0:1)$')) {
+                $SarTolerance = 0.005
+                $SarRatio = 0.0
+                $SarParts = $Sar -split ':'
+                if ($SarParts.Count -eq 2 -and [double]$SarParts[1] -gt 0) {
+                    $SarRatio = [double]$SarParts[0] / [double]$SarParts[1]
+                }
+                if (($SarRatio -lt (1 - $SarTolerance)) -or ($SarRatio -gt (1 + $SarTolerance))) {
+                    $RejectReason = "anamorphic source (SAR $Sar) - manual crop required"
+                }
+            }
+        }
+    }
 }
-if ($ExitCode -eq 0 -and $RejectReason) { Set-Reject $RejectReason }
-if ($ExitCode -eq 0) {
-	foreach ($Time in $ProbeTimes) {
-		$out = & $ffmpegCmd -ss $Time -i $VideoFile -t 5 -vf "cropdetect=limit=20:round=2:reset=0" -f null - 2>&1
-		$m = [regex]::Matches($out,"crop=(\d+:\d+:\d+:\d+)") | Select-Object -Last 1
-		if ($m) {
-			$c = ($m.Value -replace 'crop=','') -split ':'
-			$W = [int]$c[0]; $H = [int]$c[1]; $X = [int]$c[2]; $Y = [int]$c[3]
-			if ($W -lt ($OrigWidth * 0.5) -or $H -lt ($OrigHeight * 0.5)) {
-				Write-Status "IGNORED: implausible crop window ${W}x${H} at ${Time}s"
-			} else {
-				$CropResults += [PSCustomObject]@{ W=$W; H=$H; X=$X; Y=$Y }
-			}
-		}
-	}
-	if ($CropResults.Count -eq 0) {
-		Set-Reject "no cropdetect result at probe positions"
-	}
+if ($ExitCode -eq 0 -and $RejectReason) {
+    Set-Reject $RejectReason
 }
+# --- 2) relative probe positions (works for short clips and trailers) ----
 if ($ExitCode -eq 0) {
-	$W = Get-Median $CropResults.W
-	$H = Get-Median $CropResults.H
-	$X = Get-Median $CropResults.X
-	$Y = Get-Median $CropResults.Y
-	$CropL = [math]::Max(0, $X)
-	$CropR = [math]::Max(0, $OrigWidth - $X - $W)
-	$CropT = [math]::Max(0, $Y)
-	$CropB = [math]::Max(0, $OrigHeight - $Y - $H)
-	$TotalV = $CropT + $CropB
-	$TotalH = $CropL + $CropR
-	if ($TotalV -le 4 -and $TotalH -le 10) {
-		"SET PROBE_CROP_RECT=${OrigWidth}:${OrigHeight}:0:0" | Out-File -Encoding ASCII $SetFile
-		exit 0
-	}
-	if ($TotalV -gt 4 -and $TotalH -gt 10) {
-		$RejectReason = "windowbox (V=$TotalV H=$TotalH) not supported"
-	}
-	if ($TotalV -gt 4 -and (-not $RejectReason)) {
-		if ([math]::Abs($CropT - $CropB) -gt 10) {
-			$RejectReason = "vertical asymmetry (T=$CropT B=$CropB)"
-		} elseif ((($CropT -eq 0) -and ($CropB -gt 0)) -or (($CropB -eq 0) -and ($CropT -gt 0))) {
-			$RejectReason = "one-sided vertical crop (T=$CropT B=$CropB)"
-		}
-	}
-	if ($TotalH -gt 10 -and $TotalV -le 4 -and (-not $RejectReason)) {
-		if ([math]::Abs($CropL - $CropR) -gt 2) {
-			$RejectReason = "horizontal asymmetry (L=$CropL R=$CropR)"
-		}
-	}
-	if ($RejectReason) { Set-Reject $RejectReason }
-	$Use1080 = ($OrigWidth -ge 1600) -or ($OrigHeight -ge 1000)
-	if ($TotalV -le 4) {
-		$Table = if ($Use1080) { $StandardWidths } else { $StandardWidths720 }
-		$MeasuredW = $OrigWidth - $TotalH
-		$BestW = @($Table | Sort-Object { [math]::Abs($_ - $MeasuredW) })[0]
-		$Over = $MeasuredW - $BestW
-		$Under = $BestW - $MeasuredW
-		if (($Over -gt $SnapOver) -or ($Under -gt $SnapUnder) -or ($BestW -ge ($OrigWidth - 4))) {
-			$RejectReason = "no standard pillarbox width (measured ${MeasuredW}px, tolerance -${SnapOver}/+${SnapUnder})"
-		} else {
-			$Side = [int](($OrigWidth - $BestW) / 2)
-			"SET PROBE_CROP_RECT=${BestW}:${OrigHeight}:${Side}:0" | Out-File -Encoding ASCII $SetFile
-			exit 0
-		}
-	} else {
-		$Table = if ($Use1080) { $StandardResolutions } else { $StandardResolutions720 }
-		$Best = $Table.GetEnumerator() | Where-Object { $_.Key -gt 0 } | Sort-Object { [math]::Abs($_.Key - $TotalV) } | Select-Object -First 1
-		if ($null -eq $Best) {
-			$RejectReason = "no standard letterbox height (TotalV=${TotalV}px)"
-		} else {
-			$Over = $Best.Key - $TotalV
-			$Under = $TotalV - $Best.Key
-			if (($Over -gt $SnapOver) -or ($Under -gt $SnapUnder)) {
-				$RejectReason = "no standard letterbox height (TotalV=${TotalV}px, tolerance -${SnapOver}/+${SnapUnder})"
-			} else {
-				$TargetH = [int]$Best.Value.Res.Split('x')[1]
-				$Top = [int](($OrigHeight - $TargetH) / 2)
-				"SET PROBE_CROP_RECT=${OrigWidth}:${TargetH}:0:${Top}" | Out-File -Encoding ASCII $SetFile
-				exit 0
-			}
-		}
-	}
-	Set-Reject $RejectReason
+    $Duration = 0.0
+    $DurInfo = @(& $ffprobeCmd -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 $VideoFile 2>&1)
+    foreach ($d in $DurInfo) {
+        if ($d -match '^\d+(\.\d+)?$') {
+            $Duration = [double]::Parse($d, [System.Globalization.CultureInfo]::InvariantCulture)
+            break
+        }
+    }
+    if ($Duration -gt 1.5) {
+        foreach ($f in @(0.15,0.45,0.75)) {
+            $t = [math]::Round($Duration * $f, 3)
+            if ($t -gt ($Duration - 0.5)) { $t = [math]::Round($Duration - 0.5, 3) }
+            if ($t -lt 0.2) { $t = 0.2 }
+            $ProbeTimes += $t.ToString("0.000", [System.Globalization.CultureInfo]::InvariantCulture)
+        }
+    } else {
+        $ProbeTimes = @("0.2","0.6","1.0")
+    }
+}
+# --- 3) cropdetect at the three positions --------------------------------
+if ($ExitCode -eq 0) {
+    foreach ($Time in $ProbeTimes) {
+        $out = & $ffmpegCmd -ss $Time -i $VideoFile -t 5 -vf "cropdetect=limit=20:round=2:reset=0" -f null - 2>&1
+        $m = [regex]::Matches($out,"crop=(\d+:\d+:\d+:\d+)") | Select-Object -Last 1
+        if ($m) {
+            $c = ($m.Value -replace 'crop=','') -split ':'
+            $W = [int]$c[0]; $H = [int]$c[1]; $X = [int]$c[2]; $Y = [int]$c[3]
+            if ($W -lt ($OrigWidth * 0.5) -or $H -lt ($OrigHeight * 0.5)) {
+                Write-Status "IGNORED: implausible crop window ${W}x${H} at ${Time}s"
+            } else {
+                $CropResults += [PSCustomObject]@{ W=$W; H=$H; X=$X; Y=$Y }
+            }
+        }
+    }
+    if ($CropResults.Count -eq 0) {
+        Set-Reject "no cropdetect result at probe positions"
+    }
+}
+# --- 4) evaluate: snap to whitelist or reject ----------------------------
+if ($ExitCode -eq 0) {
+    $W = Get-Median $CropResults.W
+    $H = Get-Median $CropResults.H
+    $X = Get-Median $CropResults.X
+    $Y = Get-Median $CropResults.Y
+    $CropL = [math]::Max(0, $X)
+    $CropR = [math]::Max(0, $OrigWidth - $X - $W)
+    $CropT = [math]::Max(0, $Y)
+    $CropB = [math]::Max(0, $OrigHeight - $Y - $H)
+    $TotalV = $CropT + $CropB
+    $TotalH = $CropL + $CropR
+    if ($TotalV -le 4 -and $TotalH -le 10) {
+        # nothing (further) to crop - also covers natively cropped sources
+        "SET NVEnc_Crop=0:0:0:0" | Out-File -Encoding ASCII $SetFile
+        "SET NVEnc_Res=${OrigWidth}x${OrigHeight}" | Out-File -Encoding ASCII $SetFile -Append
+        "SET PROBE_CROP_RECT=${OrigWidth}:${OrigHeight}:0:0" | Out-File -Encoding ASCII $SetFile -Append
+        exit 0
+    }
+    if ($TotalV -gt 4 -and $TotalH -gt 10) {
+        $RejectReason = "windowbox (V=$TotalV H=$TotalH) not supported"
+    }
+    if ($TotalV -gt 4 -and (-not $RejectReason)) {
+        if ([math]::Abs($CropT - $CropB) -gt 10) {
+            $RejectReason = "vertical asymmetry (T=$CropT B=$CropB)"
+        } elseif ((($CropT -eq 0) -and ($CropB -gt 0)) -or (($CropB -eq 0) -and ($CropT -gt 0))) {
+            $RejectReason = "one-sided vertical crop (T=$CropT B=$CropB)"
+        }
+    }
+    if ($TotalH -gt 10 -and $TotalV -le 4 -and (-not $RejectReason)) {
+        if ([math]::Abs($CropL - $CropR) -gt 2) {
+            $RejectReason = "horizontal asymmetry (L=$CropL R=$CropR)"
+        }
+    }
+    if ($RejectReason) {
+        Set-Reject $RejectReason
+    }
+    $Use1080 = ($OrigWidth -ge 1600) -or ($OrigHeight -ge 1000)
+    if ($TotalV -le 4) {
+        # pillarbox: crop left/right, keep height
+        $Table = if ($Use1080) { $StandardWidths1080 } else { $StandardWidths720 }
+        $MeasuredW = $OrigWidth - $TotalH
+        $BestW = @($Table | Sort-Object { [math]::Abs($_ - $MeasuredW) })[0]
+        $Over  = $MeasuredW - $BestW
+        $Under = $BestW - $MeasuredW
+        if (($Over -gt $SnapOver) -or ($Under -gt $SnapUnder) -or ($BestW -ge ($OrigWidth - 4))) {
+            $RejectReason = "no standard pillarbox width (measured ${MeasuredW}px, tolerance -${SnapOver}/+${SnapUnder})"
+        } else {
+            $Side = [int](($OrigWidth - $BestW) / 2)
+            "SET NVEnc_Crop=${Side}:0:${Side}:0" | Out-File -Encoding ASCII $SetFile
+            "SET NVEnc_Res=${BestW}x${OrigHeight}" | Out-File -Encoding ASCII $SetFile -Append
+            "SET PROBE_CROP_RECT=${BestW}:${OrigHeight}:${Side}:0" | Out-File -Encoding ASCII $SetFile -Append
+            exit 0
+        }
+    } else {
+        # letterbox: crop top/bottom, keep width
+        $Table = if ($Use1080) { $StandardResolutions1080 } else { $StandardResolutions720 }
+        $Best = $Table.GetEnumerator() |
+            Where-Object { $_.Key -gt 0 } |
+            Sort-Object { [math]::Abs($_.Key - $TotalV) } |
+            Select-Object -First 1
+        if ($null -eq $Best) {
+            $RejectReason = "no standard letterbox height (TotalV=${TotalV}px)"
+        } else {
+            $Over  = $Best.Key - $TotalV
+            $Under = $TotalV - $Best.Key
+            if (($Over -gt $SnapOver) -or ($Under -gt $SnapUnder)) {
+                $RejectReason = "no standard letterbox height (TotalV=${TotalV}px, tolerance -${SnapOver}/+${SnapUnder})"
+            } else {
+                $TargetH = [int]$Best.Value.Res.Split('x')[1]
+                $Top = [int](($OrigHeight - $TargetH) / 2)
+                "SET NVEnc_Crop=0:${Top}:0:${Top}" | Out-File -Encoding ASCII $SetFile
+                "SET NVEnc_Res=${OrigWidth}x${TargetH}" | Out-File -Encoding ASCII $SetFile -Append
+                "SET PROBE_CROP_RECT=${OrigWidth}:${TargetH}:0:${Top}" | Out-File -Encoding ASCII $SetFile -Append
+                exit 0
+            }
+        }
+    }
+    Set-Reject $RejectReason
 }
 exit $ExitCode
+
 #PS_RUN_PROBE_END#
 
 #PS_EDIT_TAGS_BEGIN#
