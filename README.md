@@ -278,30 +278,6 @@ Aktiviert detaillierte Ausgabe der Crop-Erkennung, Encoder-Parameter und Zwische
 - **Tag-Edit fehlgeschlagen** → `_Check/`
 - **Audio-Reencode fehlgeschlagen** → `.part.mkv` wird gelöscht, Quelle bleibt unverändert
 
-## Umgesetzte Angleichungen (2026-12-09)
-
-| Merkmal | Umsetzung |
-|---|---|
-| `av10` | NVEncC: `--output-depth 10` (GPU muss AV1 10-bit können) |
-| `hw` | FFmpeg: Alias auf `-hwaccel auto` |
-| `yadif`, `yadifbob` | NVEncC: `--vpp-yadif` / `mode=bob` |
-| `ivtc` | FFmpeg: `fieldmatch,decimate` |
-| `bm3d` | FFmpeg: `bm3d=sigma=1` |
-| `deblock` | NVEncC: `--vpp-deblock` |
-| `brighter` | NVEncC: `--vpp-curves preset=lighter` |
-| `gauss5` | NVEncC: `--vpp-gauss 5` |
-| `reverb` | NVEncC: `--audio-filter afftdn=nr=97:nt=0`; FFmpeg: `-af afftdn` (Bugfix) |
-
-## Bewusst nicht umgesetzt
-
-- `text` (FFmpeg `drawtext`) — kein direktes NVEncC-Äquivalent; nur über generierte ASS/Overlay, nicht 1:1.
-- `smooth31`, `smooth63`, `superres`, `superreshq`, `ushrp*` — nur Näherungen in NVEncC, keine exakte Entsprechung.
-- `vhsRestore` — FFmpeg bräuchte ONNX/dnn-Integration.
-- `vsr*` (NGX-VSR), `rtgmc*`, `framegen*`, `deHalo*` — kein direktes FFmpeg-Äquivalent.
-- `median`/`largemedian` — NVEncC hat keinen Median-Filter.
-- `cuda`/`cuvid`/`vp8`/`vp9`/`vpx`/`mpeg2`-Decoder — NVEncC bietet nur `--avhw`/`--avsw`.
-- `av1`-High-Profil — FFmpeg unterstützt für 4:2:0 nur Main.
-
 ## Hilfsskripte im `bin`
 
 | Skript | Aufgabe |

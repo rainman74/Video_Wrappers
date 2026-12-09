@@ -144,17 +144,6 @@ Alle drei werden wie die Wrapper nach `%CMDPATH%\bin\` deployt.
 - `_Check` nur für echte Vorprüf-Fehler (Codec nicht erkannt, Probe fehlgeschlagen/Reject).
 - Beim Start alte `_Converted\*.part.mkv`-Reste löschen.
 
-## Umgesetzte Angleichungen (2026-12-09)
-
-- NVEncC: `av10` (`--output-depth 10`), `deblock` (`--vpp-deblock`), `gauss5` (`--vpp-gauss 5`), `yadif`/`yadifbob` (`--vpp-yadif`), `brighter` (`--vpp-curves preset=lighter`), `reverb` (`--audio-filter afftdn`).
-- FFmpeg: `hw` (Alias auf `-hwaccel auto`), `ivtc` (`fieldmatch,decimate`), `bm3d` (`bm3d=sigma=1`).
-- Tests: `deblock`, `gauss5`, `reverb` (NVEncC und FFmpeg), `yadif`, `yadifbob` (50fps), `brighter`, `hw`, `ivtc` (20fps), `bm3d` → Ausgaben erzeugt. `av10` wird akzeptiert, scheitert auf RTX 3080 erwartungsgemäß an fehlendem AV1-Encoder.
-
-## Bewusst nicht umgesetzt
-
-- `text` (kein 1:1-NVEncC-Äquivalent), `smooth31/63`, `superres*/ushrp*` (nur Näherungen), `vhsRestore` (FFmpeg dnn/ONNX).
-- `vsr*`, `rtgmc*`, `framegen*`, `deHalo*`, `median/largemedian`, CUVID-Codec-Decoder, AV1-High (FFmpeg nur Main).
-
 ## Toter Code / bekannte Reste
 
 - NVEncC: `FOUND` (nie gelesen), tote `:EDIT_TAGS_CLEANUP`-Marke, `set /a E=E`, tote Bedingungen (`CROP!="--crop 0,0,0,0"`, `SEEK_ARG=="seek"`, `defined FF_STREAMS`), `CROP_L`/`CROP_R`; `%DBG%`/`:DEBUG` bewusst behalten (47 Stellen).
