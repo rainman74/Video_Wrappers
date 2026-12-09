@@ -1,6 +1,6 @@
 # Video_Wrappers
 
-Monorepo für die beiden Encoding-Wrapper und ihre gemeinsamen Hilfsskripte. Es entstand am 2026-12-09 aus den vormals getrennten Repositories `NVEncC64_Wrapper` und `FFmpeg_Wrapper` (letzteres ist archiviert).
+Monorepo für die beiden Encoding-Wrapper und ihre gemeinsamen Hilfsskripte.
 
 ## Aufbau
 
@@ -18,26 +18,13 @@ Monorepo für die beiden Encoding-Wrapper und ihre gemeinsamen Hilfsskripte. Es 
 
 ## Gemeinsame Hilfsskripte
 
-`shared\clean-all.cmd`, `shared\encode-all.cmd` und `shared\move-all.cmd` werden wie die Wrapper nach `%CMDPATH%\bin\` deployt und dort im Alltag aufgerufen.
-
-## Deployment
-
-`.___PUSH___.cmd` im Repo-Root (lokal, nicht versioniert):
-
-1. kopiert `shared\*.cmd`, `nvencc\*.cmd` und `ffmpeg\*.cmd` nach `%CMDPATH%\bin\` (überschreibt dort),
-2. committet alle Änderungen („Updates“) und pusht nach GitHub.
-
-Jede Änderung an einer `.cmd` wird so sofort nach `bin` gesynct; der Alltagsworkflow ruft ausschließlich die `bin`-Kopien auf.
+`shared\clean-all.cmd`, `shared\encode-all.cmd` und `shared\move-all.cmd` werden wie die Wrapper nach `%CMDPATH%\bin\` deployt.
 
 ## Tests
 
-`test.mkv` (1920×1080, 30 s) ist die gemeinsame Testdatei für beide Wrapper. Beispiel:
+`test.mkv` (1280×720) ist die gemeinsame Testdatei für beide Wrapper. Beispiel:
 
 ```bat
 nvencc64_wrapper hevc ac3 auto auto
 ffmpeg_wrapper hevc ac3 auto auto
 ```
-
-## Historie
-
-Die vollständige Git-Historie beider Vorgänger-Repos ist enthalten; `FFmpeg_Wrapper` wurde per `git subtree` unter `ffmpeg\` eingemergt. Das alte GitHub-Repo `rainman74/FFmpeg_Wrapper` ist archiviert und verweist hierher.

@@ -1,6 +1,6 @@
 # Projekt: Video_Wrappers (Monorepo)
 
-Monorepo für zwei Encoding-Wrapper plus gemeinsame Hilfsskripte. Entstanden am **2026-12-09** aus den Repos `NVEncC64_Wrapper` und `FFmpeg_Wrapper`; das FFmpeg-Repo wurde per `git subtree` unter `ffmpeg\` eingemergt (volle Historie). Dieses Dokument ist die **einzige CLAUDE.md** und gilt für das gesamte Repo.
+Monorepo für zwei Encoding-Wrapper plus gemeinsame Hilfsskripte. Dieses Dokument ist die **einzige CLAUDE.md** und gilt für das gesamte Repo.
 
 ## Struktur
 
@@ -8,7 +8,7 @@ Monorepo für zwei Encoding-Wrapper plus gemeinsame Hilfsskripte. Entstanden am 
 \
 ├─ README.md                     (Monorepo-Übersicht)
 ├─ CLAUDE.md                     (diese Datei)
-├─ test.mkv                      (gemeinsame Testdatei, 1920x1080/30 s)
+├─ test.mkv                      (gemeinsame Testdatei, 1280x720)
 ├─ .___PUSH___.cmd               (lokal, nicht versioniert: Deploy + Commit/Push)
 ├─ nvencc\
 │  ├─ nvencc64_wrapper.cmd       (1274 Zeilen)
@@ -48,7 +48,7 @@ danach `git add .`, Commit „Updates", `git push`. **Jede Änderung an einer `.
 - Auto-Crop-/Reject-Änderungen: Schwellen als geschlossene Partition definieren, Grenzwerte ±1 px testen, Reject-Grund bis zur Konsole propagieren.
 - Doku bei Codeänderungen mitpflegen; Nutzer-Doku bleibt in den Modul-READMEs.
 - `.___PUSH___.cmd`/`.___CLAUDE___.cmd` sind lokal (`.gitignore`).
-- GitHub-Repo: `rainman74/Video_Wrappers` (vormals `NVEncC64_Wrapper`); `rainman74/FFmpeg_Wrapper` ist archiviert.
+- GitHub-Repo: `rainman74/Video_Wrappers`; `rainman74/FFmpeg_Wrapper` ist archiviert.
 
 ## NVEncC-Wrapper (`nvencc\nvencc64_wrapper.cmd`)
 
@@ -150,11 +150,11 @@ Alle drei werden wie die Wrapper nach `%CMDPATH%\bin\` deployt.
 
 ## Tests gesamt
 
-- `test.mkv` (1920×1080, 30 s) als gemeinsame Testdatei.
+- `test.mkv` (1280×720) als gemeinsame Testdatei.
 - Beide Wrapper: Usage, Token `920`, `auto`-Crop (synthetische Balken), Reject-Fälle, Audio-Reencode.
 - Vor jedem Push: `bin`-Hashes prüfen (`nvencc64_wrapper.cmd`, `ffmpeg_wrapper.cmd`, `clean-all`, `encode-all`, `move-all`).
 
-## GitHub / Historie
+## GitHub
 
-- Monorepo: `rainman74/Video_Wrappers`; Tags der NVEncC-Historie (`1.0`–`3.1`) bleiben erhalten.
-- `FFmpeg_Wrapper` wurde per `git subtree` integriert; das alte Repo `rainman74/FFmpeg_Wrapper` ist archiviert.
+- Monorepo: `rainman74/Video_Wrappers`; Tags `1.0`–`3.1`.
+- Altes Repo `rainman74/FFmpeg_Wrapper` ist archiviert.
