@@ -145,6 +145,34 @@ State without part handling: commit `a145433`.
 - **Rollback-Sicherung:** Tag `pre-audio-precheck-2026-12-17` (Commit `3f6ff91`) vor dieser Änderung, nach origin gepusht. Rückbau z. B. `git checkout pre-audio-precheck-2026-12-17 -- ffmpeg/ffmpeg_wrapper.cmd nvencc/nvencc64_wrapper.cmd CLAUDE.md README.md` und `shared\audio_precheck.cmd` löschen.
 - Tests 2026-12-17: 40-s-Slice mit 16,2 s verzögerter erster `ger`-AC3-Spur → beide Wrapper normalisieren, encoden (NVEncC HEVC+AC3, FFmpeg HEVC+AC3), Output hat beide Audiospuren, `ger` beginnt bei ~0,03 s, Dauer korrekt, kein Temp-Rest; die `WARNING: First audio track ... normalizing with leading silence.` wird vom PS-Helfer **vor** der Temp-Erstellung ausgegeben (genau einmal, nicht mehr vom Wrapper); `pre` auf sauberer Spur (27 ms) → OK ohne Änderung; erste `eng`-Spur → OK; `copy` → WARN_COPY, NVEncC verliert Spur und Output wird durch Verifikation gelöscht; mehrere `ger` → MOVE_CHECK, Datei nach `_Check\`, kein Encode; Verify fehlende Spur → FAIL `audio track count source=2 output=1`, normal → OK; CTRL+C-Retries per Fake-Encoder (Exitcode `0xC000013A`): beide Wrapper rufen den Encoder erneut mit derselben aktuellen Datei auf, Part + audionorm werden vorher gelöscht; bei endgültigem Fehler bleibt kein audionorm-Rest.
 
+### Rückbau-Merkzettel: Workaround für rigaya/NVEnc#828
+
+Sobald https://github.com/rigaya/NVEnc/issues/828 upstream behoben ist (NVEncC verliert keine verzögert beginnende erste Audiospur mehr), den Workaround wieder ausbauen. Vorher mit einer Testdatei (erste `ger`-Spur startet z. B. 16,2 s nach dem Video) in beiden Wrappern prüfen, dass NVEncC die Spur nun korrekt mit ausgibt.
+
+**Komplett entfernen:**
+1. `shared\audio_precheck.cmd` – gesamte Datei löschen (Repo und `%CMDPATH%\bin\audio_precheck.cmd`). Sie enthält Detektion, Stille-Normalisierung und Output-Audio-Verifikation ausschließlich für diesen Workaround.
+2. Tag `pre-audio-precheck-2026-12-17` (`3f6ff91`) ist der Stand **vor** dem Workaround. Die Workaround-Commits sind `c7842d2` (Audio-Precheck + Verifikation) und `f7760a9` (Warnung vor Temp-Erstellung + CTRL+C-N-Auto-Restart + audionorm-Cleanup).
+3. Einfachster Rückbau (solange danach keine weiteren Änderungen an diesen Dateien nötig waren):
+   ```
+   git checkout pre-audio-precheck-2026-12-17 -- ffmpeg\ffmpeg_wrapper.cmd nvencc\nvencc64_wrapper.cmd README.md CLAUDE.md
+   git rm shared\audio_precheck.cmd
+   del "%CMDPATH%\bin\audio_precheck.cmd"
+   ```
+   Danach `.___PUSH___.cmd` ausführen, damit `bin` wieder die alten Wrapper hat.
+
+**Falls gezielt statt per Tag zurückgebaut wird – in beiden Wrappern entfernen:**
+- INIT: `set "WRAPPER_ARGS=%*"` und `set "AUDIO_TOKEN=%~2"`.
+- Startup-Cleanup: `if exist "_Converted\*.audionorm.mkv" del /Q ...`.
+- Pro-Datei-Init: `AUDIO_FIX_FILE`, `AUDIO_ENC_SRC`.
+- Aufruf `if not defined SKIP_FILE call :AUDIO_PRECHECK ...`.
+- Die Gates `if not defined SKIP_FILE` vor dem `AUDIO_ONLY_FFMPEG`-Block wieder entfernen (Original: `if "!AUDIO_ONLY_FFMPEG!"=="1" (`).
+- Encode-Eingabe zurückstellen: in `nvencc64_wrapper.cmd` `!AUDIO_ENC_SRC!` → `!INFILE!`; in `ffmpeg_wrapper.cmd` `!AUDIO_ENC_SRC!` → `%%I` (jeweils Full-Encode und Audio-Only-Pfad).
+- Beide Aufrufe `call :AUDIO_VERIFY ...` pro Wrapper.
+- Die Subroutinen `:AUDIO_PRECHECK` und `:AUDIO_VERIFY` (jeweils gesamter Block am Ende vor `:VALIDATE-PARAMS`).
+- In den Encode-Fehlerzweigen (Full-Encode und Audio-Only, beide Wrapper): audionorm-Del-Zeile, `CANCEL_RETRY`-Erkennung, Restart-Warnung, `call "%~f0" !WRAPPER_ARGS!`; Originalzustand ist: Part löschen, `WARNING: ... failed or cancelled. Source not moved.` bzw. `WARNING: FFmpeg audio re-encoding failed or cancelled. Source not moved.`, `exit /b`. Auch die Audionorm-Löschung im `No output file`-Zweig entfernen.
+- Dokumentation: README-Abschnitt `## Audio delay precheck (both wrappers)`, der Feature-Bullet `Audio delay precheck` und der CTRL+C-Absatz; in dieser CLAUDE.md der Abschnitt `### Audio-Precheck (2026-12-17)` (inkl. dieses Merkzettels), `audio_precheck.cmd` aus Struktur/Shared-Liste und die CTRL+C-Ergänzungen unter `## Cross-cutting`. Zeilenzahlen der Wrapper in der Struktur wieder anpassen.
+- `AUDIO_ENC_SRC`/`AUDIO_FIX_FILE` kommen sonst nirgends vor; `encode-all.cmd`, `move-all.cmd`, `clean-all.cmd` und der Container-Master waren nicht betroffen.
+
 ### Auto-crop (parity with NVEncC)
 - PS probe with dual 1080/720 tables, relative probe times, `cropdetect=limit=20`.
 - Contract: `SET PROBE_CROP_RECT=W:H:X:Y` or `SET PROBE_REJECT=reason`; `:RUN_PROBE` returns `AUTO_RECT`/`PROBE_REASON`.
