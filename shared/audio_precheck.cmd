@@ -150,6 +150,7 @@ function Invoke-Precheck {
         Set-PreResult 'WARN_COPY' $delayMs $lang $germanCount ('first audio is ' + $lang + ' and delayed by ' + $delayMs + ' ms; audio mode ' + $AudioMode + ' is copy-only')
         return
     }
+    Write-Host ('WARNING: First audio track (' + $lang + ') starts ' + $delayMs + ' ms after video - normalizing with leading silence.')
     $mode = $AudioMode.ToLowerInvariant()
     $channels = 0
     try { $channels = [int]$first.channels } catch { $channels = 0 }

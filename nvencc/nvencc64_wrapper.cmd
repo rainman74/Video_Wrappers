@@ -14,6 +14,7 @@ if '%~1'=='' goto USAGE
 set "EDIT_TAGS=1"
 set "DEBUG=0"
 if "%DEBUG%"=="1" (set "DBG=call :DEBUG") else (set "DBG=call :NOP")
+set "WRAPPER_ARGS=%*"
 
 set "SEEK_ARG=%~9"
 if /i "!SEEK_ARG!"=="seek" (
@@ -433,10 +434,20 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
         set "RC=!ERRORLEVEL!"
         if not "!RC!"=="0" (
             if exist "_Converted\!INBASE!.part.mkv" del /Q "_Converted\!INBASE!.part.mkv" >nul 2>&1
+            if defined AUDIO_FIX_FILE if exist "!AUDIO_FIX_FILE!" del /Q "!AUDIO_FIX_FILE!" >nul 2>&1
+            set "CANCEL_RETRY=0"
+            if "!RC!"=="-1073741510" set "CANCEL_RETRY=1"
+            if "!RC!"=="3221225786" set "CANCEL_RETRY=1"
+            if "!CANCEL_RETRY!"=="1" (
+                echo %ESC%[93mWARNING: Audio re-encoding cancelled via CTRL+C - restarting current file...%ESC%[0m
+                call "%~f0" !WRAPPER_ARGS!
+                exit /b
+            )
             echo %ESC%[91mWARNING: FFmpeg audio re-encoding failed or cancelled. Source not moved.%ESC%[0m
             exit /b
         )
         if not exist "_Converted\!INBASE!.part.mkv" (
+            if defined AUDIO_FIX_FILE if exist "!AUDIO_FIX_FILE!" del /Q "!AUDIO_FIX_FILE!" >nul 2>&1
             echo %ESC%[91mWARNING: No output file.%ESC%[0m
             exit /b
         )
@@ -550,10 +561,20 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
             set "RC=!ERRORLEVEL!"
             if not "!RC!"=="0" (
                 if exist "_Converted\!INBASE!.part.mkv" del /Q "_Converted\!INBASE!.part.mkv" >nul 2>&1
+                if defined AUDIO_FIX_FILE if exist "!AUDIO_FIX_FILE!" del /Q "!AUDIO_FIX_FILE!" >nul 2>&1
+                set "CANCEL_RETRY=0"
+                if "!RC!"=="-1073741510" set "CANCEL_RETRY=1"
+                if "!RC!"=="3221225786" set "CANCEL_RETRY=1"
+                if "!CANCEL_RETRY!"=="1" (
+                    echo %ESC%[93mWARNING: Encoding cancelled via CTRL+C - restarting current file...%ESC%[0m
+                    call "%~f0" !WRAPPER_ARGS!
+                    exit /b
+                )
                 echo %ESC%[91mWARNING: Encoding failed or cancelled. Source not moved.%ESC%[0m
                 exit /b
             )
             if not exist "_Converted\!INBASE!.part.mkv" (
+                if defined AUDIO_FIX_FILE if exist "!AUDIO_FIX_FILE!" del /Q "!AUDIO_FIX_FILE!" >nul 2>&1
                 echo %ESC%[91mWARNING: No output file.%ESC%[0m
                 exit /b
             )
@@ -597,7 +618,6 @@ if exist "!AP_RESULT!" del /F "!AP_RESULT!" >nul 2>&1
 if "!AUDIO_PRE_ACTION!"=="FIXED" (
     set "AUDIO_FIX_FILE=_Converted\!AP_BASE!.audionorm.mkv"
     set "AUDIO_ENC_SRC=!AUDIO_FIX_FILE!"
-    echo %ESC%[93mWARNING: First audio track ^(!AUDIO_PRE_LANG!^) starts !AUDIO_PRE_DELAY_MS! ms after video - normalizing with leading silence.%ESC%[0m
     exit /b
 )
 if "!AUDIO_PRE_ACTION!"=="WARN_COPY" (

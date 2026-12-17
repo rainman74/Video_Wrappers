@@ -11,9 +11,9 @@ Monorepo for two encoding wrappers plus shared helper scripts. This is the **onl
 ├─ test.mkv                      (shared test file, 1280x720)
 ├─ .___PUSH___.cmd               (local, not versioned: deploy + commit/push)
 ├─ nvencc\
-│  └─ nvencc64_wrapper.cmd       (1355 lines)
+│  └─ nvencc64_wrapper.cmd       (1377 lines)
 ├─ ffmpeg\
-│  ├─ ffmpeg_wrapper.cmd         (1381 lines)
+│  ├─ ffmpeg_wrapper.cmd         (1403 lines)
 │  ├─ ffmpeg_audio_converter.cmd
 │  ├─ ffmpeg_avs.cmd
 │  ├─ ffmpeg_video_converter.cmd
@@ -141,8 +141,9 @@ State without part handling: commit `a145433`.
   - Fehler bei Detektion/Normalisierung → WARNUNG, Datei überspringen, Quelle bleibt.
   - Erste Audiospur nicht `ger`/`deu` (auch wenn später deutsche Spuren folgen) → KEINE Detektion, KEIN Abbruch, normal encoden.
 - **Output-Verifikation:** Nach Encode (full und audio-only, beide Wrapper) `audio_precheck verify <Quelle> <Output> <AudioToken> ...`: erwartete Audiospuren je Token (copy1/2/12/23 subset, sonst alle), vergleicht Anzahl und Sprachreihenfolge (ger/deu kanonisiert); ohne `seek` zusätzlich Container-Dauer mit Toleranz max(5 s, 0.2 %). Bei Abweichung WARNUNG + ungültige Ausgabe löschen, Quelle bleibt. `*.avs` ist von Precheck und Verifikation ausgenommen.
+- **CTRL+C:** Beim `Terminate batch job (Y/N)?` von cmd gilt: `N` → der Wrapper erkennt Encoder-Exitcode `-1073741510`/`3221225786` (`0xC000013A`), löscht `_Converted\<Name>.part.mkv` und `_Converted\<Name>.audionorm.mkv` der aktuellen Datei und startet die aktuelle Datei per `call "%~f0" !WRAPPER_ARGS!` von vorn neu (danach normal weiter). `Y` → cmd beendet die Batch sofort, Reste werden erst beim nächsten Wrapper-Start gelöscht (akzeptiert). Auch alle anderen Encode-Fehlerpfade löschen die audionorm-Datei jetzt sofort; `WRAPPER_ARGS` wird am INIT aus `%*` gespeichert.
 - **Rollback-Sicherung:** Tag `pre-audio-precheck-2026-12-17` (Commit `3f6ff91`) vor dieser Änderung, nach origin gepusht. Rückbau z. B. `git checkout pre-audio-precheck-2026-12-17 -- ffmpeg/ffmpeg_wrapper.cmd nvencc/nvencc64_wrapper.cmd CLAUDE.md README.md` und `shared\audio_precheck.cmd` löschen.
-- Tests 2026-12-17: 40-s-Slice mit 16,2 s verzögerter erster `ger`-AC3-Spur → beide Wrapper normalisieren, encoden (NVEncC HEVC+AC3, FFmpeg HEVC+AC3), Output hat beide Audiospuren, `ger` beginnt bei ~0,03 s, Dauer korrekt, kein Temp-Rest; `pre` auf sauberer Spur (27 ms) → OK ohne Änderung; erste `eng`-Spur → OK; `copy` → WARN_COPY, NVEncC verliert Spur und Output wird durch Verifikation gelöscht; mehrere `ger` → MOVE_CHECK, Datei nach `_Check\`, kein Encode; Verify fehlende Spur → FAIL `audio track count source=2 output=1`, normal → OK.
+- Tests 2026-12-17: 40-s-Slice mit 16,2 s verzögerter erster `ger`-AC3-Spur → beide Wrapper normalisieren, encoden (NVEncC HEVC+AC3, FFmpeg HEVC+AC3), Output hat beide Audiospuren, `ger` beginnt bei ~0,03 s, Dauer korrekt, kein Temp-Rest; die `WARNING: First audio track ... normalizing with leading silence.` wird vom PS-Helfer **vor** der Temp-Erstellung ausgegeben (genau einmal, nicht mehr vom Wrapper); `pre` auf sauberer Spur (27 ms) → OK ohne Änderung; erste `eng`-Spur → OK; `copy` → WARN_COPY, NVEncC verliert Spur und Output wird durch Verifikation gelöscht; mehrere `ger` → MOVE_CHECK, Datei nach `_Check\`, kein Encode; Verify fehlende Spur → FAIL `audio track count source=2 output=1`, normal → OK; CTRL+C-Retries per Fake-Encoder (Exitcode `0xC000013A`): beide Wrapper rufen den Encoder erneut mit derselben aktuellen Datei auf, Part + audionorm werden vorher gelöscht; bei endgültigem Fehler bleibt kein audionorm-Rest.
 
 ### Auto-crop (parity with NVEncC)
 - PS probe with dual 1080/720 tables, relative probe times, `cropdetect=limit=20`.
@@ -171,9 +172,9 @@ All four are deployed to `%CMDPATH%\bin\` like the wrappers.
 
 - Output first as `_Converted\<name>.part.mkv`, rename only after success.
 - Error/cancel: delete partial output, `WARNING: Encoding failed or cancelled. Source not moved.`, **no** `_Check` move.
-- Exit code: `set "RC=!ERRORLEVEL!"` + `if not "!RC!"=="0"` (also catches `0xC000013A`).
+- Exit code: `set "RC=!ERRORLEVEL!"` + `if not "!RC!"=="0"` (also catches `0xC000013A`). Bei CTRL+C und Antwort `N`: aktuelles Part + audionorm löschen, aktuelle Datei per `call "%~f0" !WRAPPER_ARGS!` neu starten; bei `Y` beendet cmd sofort, Startup-Cleanup räumt später auf.
 - `_Check` only for real pre-check failures (codec not detected, probe failed/reject).
-- On startup, delete old `_Converted\*.part.mkv` leftovers.
+- On startup, delete old `_Converted\*.part.mkv` and `_Converted\*.audionorm.mkv` leftovers.
 
 ## Dead code / known remnants
 

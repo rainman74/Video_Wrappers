@@ -286,13 +286,15 @@ Enables detailed output for crop detection, encoder parameters, and intermediate
 - **Tag edit failed** → `_Check/`
 - **Audio re-encode failed** → partial output is deleted, source remains unchanged
 
+**CTRL+C during encoding:** At `Terminate batch job (Y/N)?`, `N` makes the wrapper delete the current `_Converted\…part.mkv` and `…audionorm.mkv`, then automatically restart the current file from the beginning. `Y` terminates the batch immediately; leftovers are removed at the next wrapper start (`_Converted\*.part.mkv`, `_Converted\*.audionorm.mkv`). Other encoding errors delete the audionorm file immediately as well.
+
 ## Audio delay precheck (both wrappers)
 
 Before encoding, the first audio track is inspected for both wrappers (shared helper `audio_precheck.cmd`):
 
 - If the first audio track is not `ger`/`deu`, nothing happens (no detection, no normalization).
 - If the first audio track is `ger`/`deu` and its first packet starts more than **1000 ms after the first video packet**, it is considered delayed:
-  - exactly one GER/DEU audio track → automatic silence normalization for this file: the delayed track is re-encoded in a temporary normalized source with leading silence, so it starts at timestamp 0 and stays in sync. All other streams are copied untouched, the original source is not modified. Encoding then runs normally (normalized source is used only for the encode).
+  - exactly one GER/DEU audio track → automatic silence normalization for this file: a `WARNING` is printed first, then the delayed track is re-encoded in a temporary normalized source with leading silence, so it starts at timestamp 0 and stays in sync. All other streams are copied untouched, the original source is not modified. Encoding then runs normally (normalized source is used only for the encode).
   - multiple GER/DEU audio tracks → `WARNING`, the file is moved to `_Check/` for manual review (other German tracks could be delayed too).
   - audio mode `copy*` → warning only, no normalization.
 - A delay up to 1000 ms is left untouched; other (non-German) audio tracks are never part of this check.
