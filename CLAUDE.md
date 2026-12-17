@@ -125,9 +125,10 @@ State without part handling: commit `a145433`.
   - `mkv`: `mkvmerge` aus `*.avi *.mov *.mp4 *.webm`, alle Streams copy; mkvmerge-RC 0/1 = Erfolg (Warnungen), sonst Fehler.
   - `mp4`: FFmpeg `-map 0:v:0? -map 0:a:0? -c copy` aus `*.mkv` (wie altes `mp4.cmd`: nur erste Video-/Audiospur); sind Quellstreams nicht enthalten, WARNUNG mit Anzahl.
   - `webm`: voller VP9/Opus-Encode aus `*.mkv *.mp4` wie altes `webm.cmd` (`libvpx-vp9 -crf 32 -b:v 0 -deadline realtime -cpu-used 8 -row-mt 1 -tile-columns 4 -tile-rows 2 -threads 16 -c:a libopus -b:a 160k -vbr on`), Default-Mapping; WARNUNG bei nicht übernommenen Streams.
-- Bin-only aufgeräumt: `mkvclean.cmd`, `mkvtagsremove.cmd`, `mkvtagsremoveall.cmd`, `mkvdeletetitle.cmd`, `mp4join.cmd`, `makeanimgif.cmd` aus `%CMDPATH%\bin` gelöscht.
+- Bin-only aufgeräumt: `mkvclean.cmd`, `mkvtagsremove.cmd`, `mkvtagsremoveall.cmd`, `mkvdeletetitle.cmd`, `mp4join.cmd`, `makeanimgif.cmd`, `webmvp9.cmd`, `demuxm4a.cmd`, `mkvsubsremove.cmd`, `mkvsubsremoveall.cmd`, `mkvsetaspect.cmd`, `mkvsetaspect-delete.cmd`, `set16to9.cmd`, `nv_subtitles-force.cmd`, `mkvtagsrename.cmd`, `mkvsyncaudio.cmd` aus `%CMDPATH%\bin` gelöscht. Behalten: `mp3join.cmd`, `mp3joinrecursive.cmd`.
 - Bin-Wrapper `mkv.cmd`, `mp4.cmd`, `webm.cmd` rufen `ffmpeg_container_converter` mit festem Profil und `%*` auf.
 - Bewusst offen/gelassen (Entscheidung 2026-12-17): `srt_merge`-Duplikaterkennung, `eng`/`ger`-Fast-Path, Erhalt weiterer Videospuren/Attachments, `force`-Kanalzahl, `select`-Sprachaliasse, `chkenc`-Striktprüfung (für später geparkt).
+- Tests 2026-12-17: `mp3` AAC→320k stereo neu encodiert, MP3 mono 96k bitidentisch kopiert; `strip` mit Test.mkv normal bereinigt, saubere Ausgabe per Fast-Path unverändert verschoben, Sprach-/Titel-/Track-Titel-Varianten normal bereinigt; `animgif` echte GIF89a-Einzelbilder (160x120, 8 Frames bei 0,4 s/20 fps), Skip beim 2. Lauf, Fehlerpfad ohne Reste; Container `mkv`/`mp4`/`webm` inkl. Bin-Wrapper, Skip, mp4/webm-Warnung bei weggelassenen Streams, Fehlerpfade ohne Reste.
 
 ### Auto-crop (parity with NVEncC)
 - PS probe with dual 1080/720 tables, relative probe times, `cropdetect=limit=20`.
