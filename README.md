@@ -353,7 +353,7 @@ Trim the beginning + deinterlacing (NVEncC RTGMC, FFmpeg YADIF).
 
 ### Audio converter (`ffmpeg_audio_converter.cmd`)
 
-Converts/tags audio tracks; video is copied. Output `_Converted\<name>.mkv` (or `.mp3`), existing outputs are skipped, errors → `_Check/`.
+Converts/tags audio tracks; video is copied. Output `_Converted\<name>.mkv` (or `.mp3`); existing outputs are skipped. On conversion error or cancellation, the partial `.part` output is deleted and the source remains in place (no `_Check/` move); `.part` leftovers are cleaned up at the start of the next run.
 
 ```
 ffmpeg_audio_converter <profile> [select]
