@@ -286,6 +286,8 @@ Enables detailed output for crop detection, encoder parameters, and intermediate
 - **Tag edit failed** → `_Check/`
 - **Audio re-encode failed** → partial output is deleted, source remains unchanged
 
+**Console colors:** all `WARNING:` lines are yellow, all `ERROR:` lines are red (in both wrappers, including PowerShell-emitted messages).
+
 **CTRL+C during encoding:** At `Terminate batch job (Y/N)?`, `N` makes the wrapper delete the current `_Converted\…part.mkv` and `…audionorm.mkv`, then automatically restart the current file from the beginning. `Y` terminates the batch immediately; leftovers are removed at the next wrapper start (`_Converted\*.part.mkv`, `_Converted\*.audionorm.mkv`). Other encoding errors delete the audionorm file immediately as well.
 
 ## Audio delay precheck (both wrappers)

@@ -54,7 +54,7 @@ then `git add .`, commit "Updates", `git push`. **Sync every `.cmd` change immed
 
 ## NVEncC wrapper (`nvencc\nvencc64_wrapper.cmd`)
 
-Wrapper around `nvencc64.exe` 9.41; HEVC/H.264/AV1, auto-crop, filter/mode, audio re-encode.
+Wrapper around `nvencc64.exe` 9.44 (r4350); HEVC/H.264/AV1, auto-crop, filter/mode, audio re-encode.
 
 ### Path/model setup
 ```
@@ -149,7 +149,7 @@ State without part handling: commit `a145433`.
 
 Sobald https://github.com/rigaya/NVEnc/issues/828 upstream behoben ist (NVEncC verliert keine verzögert beginnende erste Audiospur mehr), den Workaround wieder ausbauen. Vorher mit einer Testdatei (erste `ger`-Spur startet z. B. 16,2 s nach dem Video) in beiden Wrappern prüfen, dass NVEncC die Spur nun korrekt mit ausgibt.
 
-**Wichtig:** Der Tag `pre-audio-precheck-2026-12-17` (`3f6ff91`) und die Commits `c7842d2` (Audio-Precheck + Verifikation) / `f7760a9` (Warnung vor Temp-Erstellung + CTRL+C-N-Auto-Restart + audionorm-Cleanup) dienen **nur als Vergleichs-/Suchhilfe**. Nicht per `git checkout`/`git revert` auf den Tag oder pauschal auf diese Commits zurückgehen: Die CTRL+C-Logik (Y/N) und andere Verfeinerungen sollen erhalten bleiben. Nur gezielt die #828-Workaround-Teile entfernen und danach `.___PUSH___.cmd` ausführen.
+**Wichtig:** Der Tag `pre-audio-precheck-2026-12-17` (`3f6ff91`) und die Workaround-Commits `c7842d2` (Audio-Precheck + Verifikation), `f7760a9` (Warnung vor Temp-Erstellung + CTRL+C-N-Auto-Restart + audionorm-Cleanup), `d54e8b4` (PS-Block in die Wrapper integriert, externer `audio_precheck.cmd` gelöscht) und `374c48a` (Farben) dienen **nur als Vergleichs-/Suchhilfe**. Nicht per `git checkout`/`git revert` auf den Tag oder pauschal auf diese Commits zurückgehen: Die CTRL+C-Logik (Y/N) und andere Verfeinerungen sollen erhalten bleiben. Nur gezielt die #828-Workaround-Teile entfernen und danach `.___PUSH___.cmd` ausführen. Fertiger Workaround-Stand: Tag `audio-precheck-2026-12-17`.
 
 **Entfernen:**
 - Den integrierten PS-Block `#PS_AUDIO_PRECHECK_BEGIN#`…`#PS_AUDIO_PRECHECK_END#` in beiden Wrappern (jeweils komplett am Dateiende nach `#PS_EDIT_TAGS_END#`). Ein externer `shared\audio_precheck.cmd` existiert nach der Integration nicht mehr; falls in `bin` noch eine alte Kopie liegt, löschen.
