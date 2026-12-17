@@ -11,15 +11,14 @@ Monorepo for two encoding wrappers plus shared helper scripts. This is the **onl
 ├─ test.mkv                      (shared test file, 1280x720)
 ├─ .___PUSH___.cmd               (local, not versioned: deploy + commit/push)
 ├─ nvencc\
-│  └─ nvencc64_wrapper.cmd       (1377 lines)
+│  └─ nvencc64_wrapper.cmd       (1627 lines)
 ├─ ffmpeg\
-│  ├─ ffmpeg_wrapper.cmd         (1403 lines)
+│  ├─ ffmpeg_wrapper.cmd         (1653 lines)
 │  ├─ ffmpeg_audio_converter.cmd
 │  ├─ ffmpeg_avs.cmd
 │  ├─ ffmpeg_video_converter.cmd
 │  └─ ffmpeg_container_converter.cmd
 └─ shared\
-   ├─ audio_precheck.cmd
    ├─ clean-all.cmd
    ├─ encode-all.cmd
    └─ move-all.cmd
@@ -132,7 +131,7 @@ State without part handling: commit `a145433`.
 - Tests 2026-12-17: `mp3` AAC→320k stereo neu encodiert, MP3 mono 96k bitidentisch kopiert; `strip` mit Test.mkv normal bereinigt, saubere Ausgabe per Fast-Path unverändert verschoben, Sprach-/Titel-/Track-Titel-Varianten normal bereinigt; `animgif` echte GIF89a-Einzelbilder (160x120, 8 Frames bei 0,4 s/20 fps), Skip beim 2. Lauf, Fehlerpfad ohne Reste; Container `mkv`/`mp4`/`webm` inkl. Bin-Wrapper, Skip, mp4/webm-Warnung bei weggelassenen Streams, Fehlerpfade ohne Reste.
 
 ### Audio-Precheck (2026-12-17)
-- Neue gemeinsame Hilfe `shared\audio_precheck.cmd` (PS-Block `#PS_AUDIO_PRECHECK_BEGIN#`…`END#`, wird von beiden Wrappern per `call audio_precheck` mit `PATH` auf `bin` genutzt). Keine neuen Tokens.
+- Kein externer Helper mehr: Der PS-Block `#PS_AUDIO_PRECHECK_BEGIN#`…`#PS_AUDIO_PRECHECK_END#` ist in beiden Wrappern **am Dateiende nach `#PS_EDIT_TAGS_END#`** integriert (Hash-identisch). `:AUDIO_PRECHECK` bzw. `:AUDIO_VERIFY` extrahieren ihn per `findstr /n` aus `%~f0` nach `%TEMP%\audio_pre_*.ps1`/`audio_ver_*.ps1`, rufen ihn mit `-Action pre|verify` auf und löschen die Temp-PS1 danach. Keine neuen Tokens.
 - **Detektion:** nur wenn die erste Audiospur (Reihenfolge der Audiospuren) `ger`/`deu` ist. Referenz ist der erste Video-Packet-PTS; geprüft wird der erste Audio-Packet-PTS (`ffprobe -select_streams a:0 -read_intervals 0%+#1 ... packet=pts_time`; NICHT `stream.start_time` verwenden, das ist irreführend 0). `delayMs = round((a0 - v0)*1000)`. Schwelle fest `1000 ms`; ≤1000 → OK. Erste Audiospur nicht `ger`/`deu` → keine Detektion, normal encoden.
 - **Aktion bei Verspätung >1000 ms und erster Spur `ger`/`deu`:**
   - genau eine GER/DEU-Audiospur und Audio-Modus nicht `copy*` → `FIXED`: temporäre Datei `_Converted\<Name>.audionorm.mkv`; nur Audiospur `a:0` wird mit `-filter:a:0 "aresample=async=1:first_pts=0"` und Zielcodec/-bitrate neu encodiert (ac3 192/384k, aac 128/256k, aacs aac 128k 2ch, eac3 320/640k), alle anderen Streams `-c copy`, Stille wird vorangestellt (PTS0, Sync erhalten). Encode nutzt temporäre Datei via `AUDIO_ENC_SRC`; Quelle bleibt unverändert; Temp wird nach Erfolg/am Dateiende gelöscht, Startup-Cleanup `_Converted\*.audionorm.mkv`.
@@ -140,10 +139,10 @@ State without part handling: commit `a145433`.
   - Audio-Modus `copy`/`copy1`/`copy2`/`copy12`/`copy23` → `WARN_COPY`: nur WARNUNG, keine Normalisierung.
   - Fehler bei Detektion/Normalisierung → WARNUNG, Datei überspringen, Quelle bleibt.
   - Erste Audiospur nicht `ger`/`deu` (auch wenn später deutsche Spuren folgen) → KEINE Detektion, KEIN Abbruch, normal encoden.
-- **Output-Verifikation:** Nach Encode (full und audio-only, beide Wrapper) `audio_precheck verify <Quelle> <Output> <AudioToken> ...`: erwartete Audiospuren je Token (copy1/2/12/23 subset, sonst alle), vergleicht Anzahl und Sprachreihenfolge (ger/deu kanonisiert); ohne `seek` zusätzlich Container-Dauer mit Toleranz max(5 s, 0.2 %). Bei Abweichung WARNUNG + ungültige Ausgabe löschen, Quelle bleibt. `*.avs` ist von Precheck und Verifikation ausgenommen.
+- **Output-Verifikation:** Nach Encode (full und audio-only, beide Wrapper) ruft `:AUDIO_VERIFY` den integrierten PS-Block mit `-Action verify ...` auf: erwartete Audiospuren je Token (copy1/2/12/23 subset, sonst alle), vergleicht Anzahl und Sprachreihenfolge (ger/deu kanonisiert); ohne `seek` zusätzlich Container-Dauer mit Toleranz max(5 s, 0.2 %). Bei Abweichung WARNUNG + ungültige Ausgabe löschen, Quelle bleibt. `*.avs` ist von Precheck und Verifikation ausgenommen.
 - **CTRL+C:** Beim `Terminate batch job (Y/N)?` von cmd gilt: `N` → der Wrapper erkennt Encoder-Exitcode `-1073741510`/`3221225786` (`0xC000013A`), löscht `_Converted\<Name>.part.mkv` und `_Converted\<Name>.audionorm.mkv` der aktuellen Datei und startet die aktuelle Datei per `call "%~f0" !WRAPPER_ARGS!` von vorn neu (danach normal weiter). `Y` → cmd beendet die Batch sofort, Reste werden erst beim nächsten Wrapper-Start gelöscht (akzeptiert). Auch alle anderen Encode-Fehlerpfade löschen die audionorm-Datei jetzt sofort; `WRAPPER_ARGS` wird am INIT aus `%*` gespeichert.
 - **Referenz:** Tag `pre-audio-precheck-2026-12-17` (Commit `3f6ff91`) vor dieser Änderung, nach origin gepusht – nur als Vergleichs-/Suchhilfe, **nicht** zum pauschalen Zurückgehen (siehe Rückbau-Merkzettel unten).
-- Tests 2026-12-17: 40-s-Slice mit 16,2 s verzögerter erster `ger`-AC3-Spur → beide Wrapper normalisieren, encoden (NVEncC HEVC+AC3, FFmpeg HEVC+AC3), Output hat beide Audiospuren, `ger` beginnt bei ~0,03 s, Dauer korrekt, kein Temp-Rest; die `WARNING: First audio track ... normalizing with leading silence.` wird vom PS-Helfer **vor** der Temp-Erstellung ausgegeben (genau einmal, nicht mehr vom Wrapper); `pre` auf sauberer Spur (27 ms) → OK ohne Änderung; erste `eng`-Spur → OK; `copy` → WARN_COPY, NVEncC verliert Spur und Output wird durch Verifikation gelöscht; mehrere `ger` → MOVE_CHECK, Datei nach `_Check\`, kein Encode; Verify fehlende Spur → FAIL `audio track count source=2 output=1`, normal → OK; CTRL+C-Retries per Fake-Encoder (Exitcode `0xC000013A`): beide Wrapper rufen den Encoder erneut mit derselben aktuellen Datei auf, Part + audionorm werden vorher gelöscht; bei endgültigem Fehler bleibt kein audionorm-Rest.
+- Tests 2026-12-17: 40-s-Slice mit 16,2 s verzögerter erster `ger`-AC3-Spur → beide Wrapper normalisieren, encoden (NVEncC HEVC+AC3, FFmpeg HEVC+AC3), Output hat beide Audiospuren, `ger` beginnt bei ~0,03 s, Dauer korrekt, kein Temp-Rest; die `WARNING: First audio track ... normalizing with leading silence.` wird vom integrierten PS-Block **vor** der Temp-Erstellung ausgegeben (genau einmal, nicht mehr vom Wrapper); `pre` auf sauberer Spur (27 ms) → OK ohne Änderung; erste `eng`-Spur → OK; `copy` → WARN_COPY, NVEncC verliert Spur und Output wird durch Verifikation gelöscht; mehrere `ger` → MOVE_CHECK, Datei nach `_Check\`, kein Encode; Verify fehlende Spur → FAIL `audio track count source=2 output=1`, normal → OK; CTRL+C-Retries per Fake-Encoder (Exitcode `0xC000013A`): beide Wrapper rufen den Encoder erneut mit derselben aktuellen Datei auf, Part + audionorm werden vorher gelöscht; bei endgültigem Fehler bleibt kein audionorm-Rest; Integration mit eingebettetem PS-Block erneut erfolgreich mit beiden Wrappern getestet (kein externer Helper).
 
 ### Rückbau-Merkzettel: Workaround für rigaya/NVEnc#828
 
@@ -152,7 +151,7 @@ Sobald https://github.com/rigaya/NVEnc/issues/828 upstream behoben ist (NVEncC v
 **Wichtig:** Der Tag `pre-audio-precheck-2026-12-17` (`3f6ff91`) und die Commits `c7842d2` (Audio-Precheck + Verifikation) / `f7760a9` (Warnung vor Temp-Erstellung + CTRL+C-N-Auto-Restart + audionorm-Cleanup) dienen **nur als Vergleichs-/Suchhilfe**. Nicht per `git checkout`/`git revert` auf den Tag oder pauschal auf diese Commits zurückgehen: Die CTRL+C-Logik (Y/N) und andere Verfeinerungen sollen erhalten bleiben. Nur gezielt die #828-Workaround-Teile entfernen und danach `.___PUSH___.cmd` ausführen.
 
 **Entfernen:**
-- `shared\audio_precheck.cmd` – gesamte Datei löschen (Repo und `%CMDPATH%\bin\audio_precheck.cmd`). Enthält Detektion, Stille-Normalisierung und Output-Audio-Verifikation ausschließlich für diesen Workaround.
+- Den integrierten PS-Block `#PS_AUDIO_PRECHECK_BEGIN#`…`#PS_AUDIO_PRECHECK_END#` in beiden Wrappern (jeweils komplett am Dateiende nach `#PS_EDIT_TAGS_END#`). Ein externer `shared\audio_precheck.cmd` existiert nach der Integration nicht mehr; falls in `bin` noch eine alte Kopie liegt, löschen.
 - In beiden Wrappern:
   - INIT: `set "AUDIO_TOKEN=%~2"`.
   - Startup-Cleanup: `if exist "_Converted\*.audionorm.mkv" del /Q ...`.
@@ -163,7 +162,7 @@ Sobald https://github.com/rigaya/NVEnc/issues/828 upstream behoben ist (NVEncC v
   - Beide Aufrufe `call :AUDIO_VERIFY ...` pro Wrapper.
   - Die Subroutinen `:AUDIO_PRECHECK` und `:AUDIO_VERIFY` (jeweils gesamter Block vor `:VALIDATE-PARAMS`).
   - In den Encode-Fehlerzweigen (Full-Encode und Audio-Only) sowie im `No output file`-Zweig jeweils nur die Zeile `if defined AUDIO_FIX_FILE if exist ... del ...` (audionorm-Löschung) entfernen.
-- Dokumentation: README-Abschnitt `## Audio delay precheck (both wrappers)`, Feature-Bullet `Audio delay precheck`; in dieser CLAUDE.md der Abschnitt `### Audio-Precheck (2026-12-17)` (inkl. dieses Merkzettels), `audio_precheck.cmd` aus Struktur/Shared-Liste, Zeilenzahlen anpassen. CTRL+C-Beschreibungen nur von audionorm-Bezügen befreien (Part-Löschung, Neustart und Y-Verhalten bleiben).
+- Dokumentation: README-Abschnitt `## Audio delay precheck (both wrappers)`, Feature-Bullet `Audio delay precheck`; in dieser CLAUDE.md der Abschnitt `### Audio-Precheck (2026-12-17)` (inkl. dieses Merkzettels), Zeilenzahlen anpassen. CTRL+C-Beschreibungen nur von audionorm-Bezügen befreien (Part-Löschung, Neustart und Y-Verhalten bleiben).
 
 **Nicht entfernen – bleibt als allgemeine Verbesserung erhalten:**
 - `set "WRAPPER_ARGS=%*"` und die gesamte CTRL+C-N-Logik in den Encode-Fehlerzweigen: `CANCEL_RETRY`-Prüfung auf `-1073741510`/`3221225786`, Restart-Warnung, `call "%~f0" !WRAPPER_ARGS!`, danach `exit /b`; ebenso die normale Fehlerwarnung und der Startup-Cleanup für `*.part.mkv`. Die `AUDIO_FIX_FILE`-Del-Zeile in diesen Zweigen entfällt nur, weil es keine audionorm-Datei mehr gibt.
@@ -186,12 +185,11 @@ State without part handling: commit `803938d`.
 
 ## Shared helper scripts (`shared\`)
 
-- `audio_precheck.cmd` — gemeinsamer Audio-Delay-Precheck und Output-Audiospur-Verifikation für beide Wrapper (Details oben).
 - `encode-all.cmd` — batch run: `nvencc64_wrapper hevc ac3 auto auto` in the current folder, then `HQ`/`LQ`/`HEVC` and `_Various`.
 - `move-all.cmd` — moves finished files to movie/series folders; path placeholders `@MOVE_FILME@`/`@MOVE_SERIEN@` are replaced at deployment with values from `.___PUSH___.cmd`; series heuristic `S[0-9][0-9]`/`S[0-9]E[0-9]`; no `.checked` markers anymore.
 - `clean-all.cmd` — sorts loose files/sidecars into movie folders; policy "loose file wins"; caution with `<title> (1).mkv`.
 
-All four are deployed to `%CMDPATH%\bin\` like the wrappers.
+All three are deployed to `%CMDPATH%\bin\` like the wrappers.
 
 ## Cross-cutting: cancel/CTRL+C safety
 

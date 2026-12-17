@@ -290,7 +290,7 @@ Enables detailed output for crop detection, encoder parameters, and intermediate
 
 ## Audio delay precheck (both wrappers)
 
-Before encoding, the first audio track is inspected for both wrappers (shared helper `audio_precheck.cmd`):
+Before encoding, the first audio track is inspected for both wrappers (embedded PowerShell block `#PS_AUDIO_PRECHECK_BEGIN#`…`#PS_AUDIO_PRECHECK_END#` in each wrapper):
 
 - If the first audio track is not `ger`/`deu`, nothing happens (no detection, no normalization).
 - If the first audio track is `ger`/`deu` and its first packet starts more than **1000 ms after the first video packet**, it is considered delayed:
