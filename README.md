@@ -23,6 +23,7 @@ Batch video transcoding wrappers for **NVEncC64** and **FFmpeg** with a professi
 - **Helper scripts** — `encode-all`, `move-all`, `clean-all` in `bin`
 - **Audio converter** — `ffmpeg_audio_converter.cmd`: convert audio tracks, up/downmix, tag, export MP3, add a silent track (FFmpeg only)
 - **Video converter** — `ffmpeg_video_converter.cmd`: extract/burn/mux SRT, strip metadata, GIF/animated frame export, LUT, mask/preview, cut/join (FFmpeg only)
+- **Container converter** — `ffmpeg_container_converter.cmd`: remux to MKV/MP4 and VP9/Opus WebM encoding
 - **Debug mode** — detailed output via `set "DEBUG=1"` in the respective wrapper file
 
 ## Requirements
@@ -425,6 +426,26 @@ ffmpeg_video_converter cut
 ffmpeg_video_converter join
 ```
 
+### Container converter (`ffmpeg_container_converter.cmd`)
+
+```
+ffmpeg_container_converter <profile>
+```
+
+| Profile | Purpose | Output |
+|---------|---------|--------|
+| `mkv` | remux `*.avi`, `*.mov`, `*.mp4`, `*.webm` to MKV with `mkvmerge`, all streams copied | `_Converted\<name>.mkv` |
+| `mp4` | remux `*.mkv` to MP4 with FFmpeg stream copy; only the first video and first audio track are kept (like the old `mp4.cmd`); a warning reports omitted streams | `_Converted\<name>.mp4` |
+| `webm` | encode `*.mkv`/`*.mp4` to VP9/Opus with the old `webm.cmd` settings (`libvpx-vp9` CRF 32 realtime, `libopus` 160k VBR) | `_Converted\<name>.webm` |
+
+Sources are always kept. Existing outputs are skipped; conversion runs through `.part` files that are renamed only after success (deleted on error/cancellation, source unchanged).
+
+```cmd
+ffmpeg_container_converter mkv
+ffmpeg_container_converter mp4
+ffmpeg_container_converter webm
+```
+
 ## Launcher wrappers in `bin` (FFmpeg only)
 
 `funac.cmd` and `funvc.cmd` call the converters with `%*`; without parameters they print usage:
@@ -434,6 +455,8 @@ funac ac3 select
 funvc strip
 funvc lut haldclut_regrade.png
 ```
+
+`mkv.cmd`, `mp4.cmd` and `webm.cmd` call `ffmpeg_container_converter` with the matching profile.
 
 ## License
 

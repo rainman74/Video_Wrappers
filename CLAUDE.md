@@ -16,7 +16,8 @@ Monorepo for two encoding wrappers plus shared helper scripts. This is the **onl
 │  ├─ ffmpeg_wrapper.cmd         (1315 lines)
 │  ├─ ffmpeg_audio_converter.cmd
 │  ├─ ffmpeg_avs.cmd
-│  └─ ffmpeg_video_converter.cmd
+│  ├─ ffmpeg_video_converter.cmd
+│  └─ ffmpeg_container_converter.cmd
 └─ shared\
    ├─ clean-all.cmd
    ├─ encode-all.cmd
@@ -105,7 +106,7 @@ State without part handling: commit `a145433`.
 
 ### Files
 - `ffmpeg_wrapper.cmd` — main wrapper (encoder/audio/quality/crop/filter/mode/decoder, `_Converted`/`_Check`, EDIT_TAGS/REMUX).
-- `ffmpeg_audio_converter.cmd`, `ffmpeg_avs.cmd`, `ffmpeg_video_converter.cmd` — master converters (audio, AviSynth, video).
+- `ffmpeg_audio_converter.cmd`, `ffmpeg_avs.cmd`, `ffmpeg_video_converter.cmd`, `ffmpeg_container_converter.cmd` — master converters (audio, AviSynth, video, container).
 
 ### Tokens/usage
 `ffmpeg_wrapper <encoder> [audio] [quality] [crop] [filter] [mode] [decoder] [chkenc] [seek=<hh:mm:ss.ms>]`
@@ -120,8 +121,13 @@ State without part handling: commit `a145433`.
 - `ffmpeg_audio_converter.cmd` – `mp3`: Ist der erste Audio-Track bereits `mp3`, wird er per `-c:a copy` als `.mp3` extrahiert (auch Mono/andere Bitrate); sonst Encode MP3 320k stereo. Reine `.mp3`-Dateien werden weiterhin verschoben.
 - `ffmpeg_video_converter.cmd` – neues Profil `animgif` (ersetzt das bin-only `makeanimgif.cmd`): Einzelbild-GIFs `<Name>_anim_%03d.gif` im aktuellen Ordner, 20 fps, `scale=-1:-1:sws_dither=a_dither`, explizit `-c:v gif -f image2` (ffmpeg 9.1 expandiert das Muster sonst nicht); Zwischennamen `*.part.gif`, Rename erst nach Erfolg, Skip bei vorhandenem `<Name>_anim_001.gif`. Kein animiertes Einzel-GIF (das bleibt `gif`).
 - `ffmpeg_video_converter.cmd` – `strip` Clean-Fast-Path: `:STRIP_CLEAN` prüft per `mkvmerge -J`/PowerShell, ob die Quelle bereits sauber ist (keine Global-/Track-Tags, keine Kapitel, Writing-/Muxing-App leer, Container-Titel leer, alle Track-Sprachen `und`, keine Track-Namen/`tag_duration`/`tag_encoder`). Dann nur `MOVE: <Name> already clean.` nach `_Converted`; sonst unverändert FFmpeg-Remux + `mkvpropedit` (Sprachtags/Track-Titel werden weiter entfernt).
+- `ffmpeg_container_converter.cmd` – Container-Master mit `<profile>` `mkv`/`mp4`/`webm`; Ausgabe `_Converted\<Name>.<ext>` mit `.part`-Zwischenname, Quelle bleibt immer erhalten, Skip bei vorhandener Ausgabe, Fehler/Abbruch löscht `.part` und lässt die Quelle stehen.
+  - `mkv`: `mkvmerge` aus `*.avi *.mov *.mp4 *.webm`, alle Streams copy; mkvmerge-RC 0/1 = Erfolg (Warnungen), sonst Fehler.
+  - `mp4`: FFmpeg `-map 0:v:0? -map 0:a:0? -c copy` aus `*.mkv` (wie altes `mp4.cmd`: nur erste Video-/Audiospur); sind Quellstreams nicht enthalten, WARNUNG mit Anzahl.
+  - `webm`: voller VP9/Opus-Encode aus `*.mkv *.mp4` wie altes `webm.cmd` (`libvpx-vp9 -crf 32 -b:v 0 -deadline realtime -cpu-used 8 -row-mt 1 -tile-columns 4 -tile-rows 2 -threads 16 -c:a libopus -b:a 160k -vbr on`), Default-Mapping; WARNUNG bei nicht übernommenen Streams.
 - Bin-only aufgeräumt: `mkvclean.cmd`, `mkvtagsremove.cmd`, `mkvtagsremoveall.cmd`, `mkvdeletetitle.cmd`, `mp4join.cmd`, `makeanimgif.cmd` aus `%CMDPATH%\bin` gelöscht.
-- Bewusst offen/gelassen (Entscheidung 2026-12-17): `srt_merge`-Duplikaterkennung, `eng`/`ger`-Fast-Path, Erhalt weiterer Videospuren/Attachments, `force`-Kanalzahl, `select`-Sprachaliasse, `chkenc`-Striktprüfung (für später geparkt); Container-Master nur geplant.
+- Bin-Wrapper `mkv.cmd`, `mp4.cmd`, `webm.cmd` rufen `ffmpeg_container_converter` mit festem Profil und `%*` auf.
+- Bewusst offen/gelassen (Entscheidung 2026-12-17): `srt_merge`-Duplikaterkennung, `eng`/`ger`-Fast-Path, Erhalt weiterer Videospuren/Attachments, `force`-Kanalzahl, `select`-Sprachaliasse, `chkenc`-Striktprüfung (für später geparkt).
 
 ### Auto-crop (parity with NVEncC)
 - PS probe with dual 1080/720 tables, relative probe times, `cropdetect=limit=20`.
