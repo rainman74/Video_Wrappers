@@ -31,6 +31,7 @@ if /i "%1"=="srt_extract" (set "MODE=EXTRACT")
 if /i "%1"=="srt_burn"    (set "MODE=BURN")
 if /i "%1"=="srt_merge"   (set "MODE=SRTMERGE")
 if /i "%1"=="gif"         (set "MODE=GIF" & set "OUT_EXT=.gif")
+if /i "%1"=="animgif"     (set "MODE=ANIMGIF" & set "OUT_EXT=.gif")
 if /i "%1"=="lut"         (set "MODE=LUT")
 if /i "%1"=="mask"        (set "MODE=MASK")
 if /i "%1"=="strip"       (set "MODE=STRIP" & set "INPUT_GLOBS=*.mkv")
@@ -61,6 +62,8 @@ for %%I in (!INPUT_GLOBS!) do if exist "%%I" (
         set "SKIP_OUT="
         if /i "!MODE!"=="MASK" (
             if exist "%%~nI_mask.png" if exist "%%~nI_clip.mkv" set "SKIP_OUT=1"
+        ) else if /i "!MODE!"=="ANIMGIF" (
+            if exist "%%~nI_anim_001.gif" set "SKIP_OUT=1"
         ) else (
             if exist "_Converted\%%~nI!OUT_EXT!" set "SKIP_OUT=1"
         )
@@ -69,6 +72,7 @@ for %%I in (!INPUT_GLOBS!) do if exist "%%I" (
             set "FOUND=1"
             if /i "!MODE!"=="BURN" call :RUN_BURN "%%I"
             if /i "!MODE!"=="GIF" call :RUN_GIF "%%I"
+            if /i "!MODE!"=="ANIMGIF" call :RUN_ANIMGIF "%%I"
             if /i "!MODE!"=="LUT" call :RUN_LUT "%%I"
             if /i "!MODE!"=="MASK" call :RUN_MASK "%%I"
             if /i "!MODE!"=="SRTMERGE" call :RUN_SRTMERGE "%%I"
@@ -126,6 +130,24 @@ if not exist "_Converted\%~n1.part.gif" (
 )
 move /Y "_Converted\%~n1.part.gif" "_Converted\%~n1.gif" >nul
 if not exist "_Converted\%~n1.gif" echo %ESC%[91mWARNING: Rename failed.%ESC%[0m
+exit /b
+
+:RUN_ANIMGIF
+set "BASE=%~n1"
+mediainfo --Inform="General;%%Duration/String2%% - %%FileSize/String4%%" "%~1"
+ffmpeg %FF_FLAGS% -i "%~1" -r 20.0 -vf scale=-1:-1:sws_dither=a_dither -c:v gif -f image2 "!BASE!_anim_%%03d.part.gif"
+set "RC=!ERRORLEVEL!"
+if not "!RC!"=="0" (
+    if exist "!BASE!_anim_*.part.gif" del /Q "!BASE!_anim_*.part.gif" >nul 2>&1
+    echo %ESC%[91mWARNING: Conversion failed or cancelled. Source not moved.%ESC%[0m
+    exit /b
+)
+if not exist "!BASE!_anim_*.part.gif" (
+    echo %ESC%[91mWARNING: No output file.%ESC%[0m
+    exit /b
+)
+for %%P in ("!BASE!_anim_*.part.gif") do call :PART_RENAME "%%P"
+if not exist "!BASE!_anim_001.gif" echo %ESC%[91mWARNING: Rename failed.%ESC%[0m
 exit /b
 
 :RUN_LUT
@@ -298,35 +320,56 @@ if not "%~3"=="" set "SRT_DISP=!SRT_DISP! -disposition:s:!OIDX! forced+default"
 exit /b
 
 :RUN_STRIP
+set "SRC=%~1"
+set "BASE=%~n1"
+set "NAME=%~nx1"
+call :STRIP_CLEAN "!SRC!"
+if "!STRIP_CLEAN!"=="1" (
+    move /Y "!SRC!" "_Converted\!BASE!.mkv" >nul
+    if exist "_Converted\!BASE!.mkv" (
+        echo %ESC%[93mMOVE: !NAME! already clean.%ESC%[0m
+    ) else (
+        echo %ESC%[91mWARNING: Move failed.%ESC%[0m
+    )
+    exit /b
+)
 set "ATT_ARGS="
 set /a "ATT_IDX=0"
-for /f "usebackq tokens=1,2 delims=," %%A in (`ffprobe -hide_banner -v error -select_streams t -show_entries stream^=index:stream_tags^=filename -of csv^=p^=0 "%~1" 2^>nul`) do (
+for /f "usebackq tokens=1,2 delims=," %%A in (`ffprobe -hide_banner -v error -select_streams t -show_entries stream^=index:stream_tags^=filename -of csv^=p^=0 "!SRC!" 2^>nul`) do (
     if not "%%B"=="" (
         set "ATT_ARGS=!ATT_ARGS! -metadata:s:t:!ATT_IDX! "filename=%%B""
         set /a "ATT_IDX+=1"
     )
 )
-mediainfo --Inform="General;%%Duration/String2%% - %%FileSize/String4%%" "%~1"
-ffmpeg %FF_FLAGS% -i "%~1" -map 0 -c copy -map_metadata -1 -map_chapters -1 !ATT_ARGS! "_Converted\%~n1.part.mkv"
+mediainfo --Inform="General;%%Duration/String2%% - %%FileSize/String4%%" "!SRC!"
+ffmpeg %FF_FLAGS% -i "!SRC!" -map 0 -c copy -map_metadata -1 -map_chapters -1 !ATT_ARGS! "_Converted\!BASE!.part.mkv"
 set "RC=!ERRORLEVEL!"
 if not "!RC!"=="0" (
-    if exist "_Converted\%~n1.part.mkv" del /Q "_Converted\%~n1.part.mkv" >nul 2>&1
+    if exist "_Converted\!BASE!.part.mkv" del /Q "_Converted\!BASE!.part.mkv" >nul 2>&1
     echo %ESC%[91mWARNING: Conversion failed or cancelled. Source not moved.%ESC%[0m
     exit /b
 )
-if not exist "_Converted\%~n1.part.mkv" (
+if not exist "_Converted\!BASE!.part.mkv" (
     echo %ESC%[91mWARNING: No output file.%ESC%[0m
     exit /b
 )
-mkvpropedit --quiet "_Converted\%~n1.part.mkv" -t all: --delete-track-statistics-tags -e info -s writing-application= -s muxing-application=
+mkvpropedit --quiet "_Converted\!BASE!.part.mkv" -t all: --delete-track-statistics-tags -e info -s writing-application= -s muxing-application=
 set "RC=!ERRORLEVEL!"
 if not "!RC!"=="0" (
     echo %ESC%[91mWARNING: mkvpropedit failed.%ESC%[0m
-    del /Q "_Converted\%~n1.part.mkv" >nul 2>&1
+    del /Q "_Converted\!BASE!.part.mkv" >nul 2>&1
     exit /b
 )
-move /Y "_Converted\%~n1.part.mkv" "_Converted\%~n1.mkv" >nul
-if not exist "_Converted\%~n1.mkv" echo %ESC%[91mWARNING: Rename failed.%ESC%[0m
+move /Y "_Converted\!BASE!.part.mkv" "_Converted\!BASE!.mkv" >nul
+if not exist "_Converted\!BASE!.mkv" echo %ESC%[91mWARNING: Rename failed.%ESC%[0m
+exit /b
+
+:STRIP_CLEAN
+set "STRIP_CLEAN=0"
+set "STRIP_SRC=%~1"
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; try { $j = (mkvmerge -J $env:STRIP_SRC 2>$null | Out-String) | ConvertFrom-Json; $p = $j.container.properties; $clean = (@($j.global_tags).Count -eq 0) -and (@($j.track_tags).Count -eq 0) -and (@($j.chapters).Count -eq 0) -and (-not $p.writing_application) -and (-not $p.muxing_application) -and (-not $p.title); foreach ($t in $j.tracks) { $q = $t.properties; if ($q.language -ne 'und') { $clean = $false }; if ($q.track_name) { $clean = $false }; if ($q.tag_duration) { $clean = $false }; if ($q.tag_encoder) { $clean = $false } }; if ($clean) { exit 0 } else { exit 1 } } catch { exit 2 }"
+set "STRIP_RC=!ERRORLEVEL!"
+if "!STRIP_RC!"=="0" set "STRIP_CLEAN=1"
 exit /b
 
 :BUILD_AC3
@@ -488,6 +531,7 @@ echo Example: %COMMAND% srt_burn
 echo Example: %COMMAND% srt_merge
 echo Example: %COMMAND% strip
 echo Example: %COMMAND% gif
+echo Example: %COMMAND% animgif
 echo Example: %COMMAND% mask
 echo Example: %COMMAND% lut haldclut_regrade.png
 echo Example: %COMMAND% cut
@@ -503,7 +547,7 @@ set "NO=%ESC%[24m"
 exit /b
 
 :SETTOKEN
-set "TOK_PROFILE=srt_extract srt_burn srt_merge strip gif lut mask cut join"
+set "TOK_PROFILE=srt_extract srt_burn srt_merge strip gif animgif lut mask cut join"
 exit /b
 
 :ENSURE_DIR

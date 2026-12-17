@@ -206,8 +206,12 @@ if !ACNT!==0 (
     echo %ESC%[91mWARNING: No audio track. Skipping file.%ESC%[0m
     exit /b
 )
+set "FIRST_CODEC="
+for /f "usebackq delims=" %%C in (`ffprobe -hide_banner -v error -select_streams a:0 -show_entries stream^=codec_name -of csv^=p^=0 "%~1" 2^>nul`) do set "FIRST_CODEC=%%C"
+set "MP3_ARGS=-c:a mp3 -b:a !MP3_BR! -ac 2 !EXTRA_PARAM!"
+if /i "!FIRST_CODEC!"=="mp3" set "MP3_ARGS=-c:a copy"
 mediainfo --Inform="General;%%Duration/String2%% - %%FileSize/String4%%" "%~1"
-ffmpeg %FF_FLAGS% -i "%~1" -map 0:a:0 -vn -c:a mp3 -b:a !MP3_BR! -ac 2 !EXTRA_PARAM! -map_metadata 0 -map_chapters -1 "_Converted\%~n1.part.mp3"
+ffmpeg %FF_FLAGS% -i "%~1" -map 0:a:0 -vn !MP3_ARGS! -map_metadata 0 -map_chapters -1 "_Converted\%~n1.part.mp3"
 set "RC=!ERRORLEVEL!"
 if not "!RC!"=="0" (
     if exist "_Converted\%~n1.part.mp3" del /Q "_Converted\%~n1.part.mp3" >nul 2>&1

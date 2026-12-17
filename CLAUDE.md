@@ -116,6 +116,13 @@ State without part handling: commit `a145433`.
 - `1440f` scales the full frame (`zscale=w=1440:h=1080`), `1440` crops centered.
 - Case-insensitive (`if /i`) for all token parameters.
 
+### Converters (Stand 2026-12-17)
+- `ffmpeg_audio_converter.cmd` – `mp3`: Ist der erste Audio-Track bereits `mp3`, wird er per `-c:a copy` als `.mp3` extrahiert (auch Mono/andere Bitrate); sonst Encode MP3 320k stereo. Reine `.mp3`-Dateien werden weiterhin verschoben.
+- `ffmpeg_video_converter.cmd` – neues Profil `animgif` (ersetzt das bin-only `makeanimgif.cmd`): Einzelbild-GIFs `<Name>_anim_%03d.gif` im aktuellen Ordner, 20 fps, `scale=-1:-1:sws_dither=a_dither`, explizit `-c:v gif -f image2` (ffmpeg 9.1 expandiert das Muster sonst nicht); Zwischennamen `*.part.gif`, Rename erst nach Erfolg, Skip bei vorhandenem `<Name>_anim_001.gif`. Kein animiertes Einzel-GIF (das bleibt `gif`).
+- `ffmpeg_video_converter.cmd` – `strip` Clean-Fast-Path: `:STRIP_CLEAN` prüft per `mkvmerge -J`/PowerShell, ob die Quelle bereits sauber ist (keine Global-/Track-Tags, keine Kapitel, Writing-/Muxing-App leer, Container-Titel leer, alle Track-Sprachen `und`, keine Track-Namen/`tag_duration`/`tag_encoder`). Dann nur `MOVE: <Name> already clean.` nach `_Converted`; sonst unverändert FFmpeg-Remux + `mkvpropedit` (Sprachtags/Track-Titel werden weiter entfernt).
+- Bin-only aufgeräumt: `mkvclean.cmd`, `mkvtagsremove.cmd`, `mkvtagsremoveall.cmd`, `mkvdeletetitle.cmd`, `mp4join.cmd`, `makeanimgif.cmd` aus `%CMDPATH%\bin` gelöscht.
+- Bewusst offen/gelassen (Entscheidung 2026-12-17): `srt_merge`-Duplikaterkennung, `eng`/`ger`-Fast-Path, Erhalt weiterer Videospuren/Attachments, `force`-Kanalzahl, `select`-Sprachaliasse, `chkenc`-Striktprüfung (für später geparkt); Container-Master nur geplant.
+
 ### Auto-crop (parity with NVEncC)
 - PS probe with dual 1080/720 tables, relative probe times, `cropdetect=limit=20`.
 - Contract: `SET PROBE_CROP_RECT=W:H:X:Y` or `SET PROBE_REJECT=reason`; `:RUN_PROBE` returns `AUTO_RECT`/`PROBE_REASON`.

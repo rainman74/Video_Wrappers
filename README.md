@@ -22,7 +22,7 @@ Batch video transcoding wrappers for **NVEncC64** and **FFmpeg** with a professi
 - **Error handling** — files that cannot be analyzed (except `*.avs`) go to `_Check/`
 - **Helper scripts** — `encode-all`, `move-all`, `clean-all` in `bin`
 - **Audio converter** — `ffmpeg_audio_converter.cmd`: convert audio tracks, up/downmix, tag, export MP3, add a silent track (FFmpeg only)
-- **Video converter** — `ffmpeg_video_converter.cmd`: extract/burn/mux SRT, strip metadata, GIF, LUT, mask/preview, cut/join (FFmpeg only)
+- **Video converter** — `ffmpeg_video_converter.cmd`: extract/burn/mux SRT, strip metadata, GIF/animated frame export, LUT, mask/preview, cut/join (FFmpeg only)
 - **Debug mode** — detailed output via `set "DEBUG=1"` in the respective wrapper file
 
 ## Requirements
@@ -372,7 +372,7 @@ ffmpeg_audio_converter <profile> [select]
 | `aac51u` | like `aac51`, 1–2ch upmixed |
 | `eng` / `ger` | tag only (language `eng`/`ger`, no re-encode) |
 | `copy` | copy all tracks (with `select` only deu/ger/eng) |
-| `mp3` | first audio track → MP3 320k stereo without video (`_Converted\<name>.mp3`) |
+| `mp3` | first audio track → MP3 320k stereo without video (`_Converted\<name>.mp3`); an already-MP3 first audio track is stream-copied instead of re-encoded, pure `.mp3` files are moved |
 | `silence` | appends a silent AAC track (stereo, 192k); existing streams are copied |
 
 **Matching:** copies only when codec **and** channel class match (2.0 = 1–2ch, 5.1 = 3–6ch); 7.1 (8ch) is downcoded via `-ac 6` for a 5.1 target. Up/downmix only applies to tracks that must be re-encoded.
@@ -400,12 +400,15 @@ ffmpeg_video_converter <profile> [param]
 | `srt_merge` | mux matching `<name>.*.srt` (DE, EN, UN; forced first) | `_Converted\<name>.mkv` |
 | `strip` | remove global tags, chapters, stream/statistics tags (only `*.mkv`); attachments remain | `_Converted\<name>.mkv` |
 | `gif` | 2-pass GIF (`palettegen`/`paletteuse`) | `_Converted\<name>.gif` |
+| `animgif` | frame-by-frame GIF export (one single-frame `.gif` per frame, 20 fps, original size) | current folder: `<name>_anim_001.gif`, … |
 | `lut <file>` | apply LUT (`.cube`→`lut3d`, image→`haldclut`) | `_Converted\<name>.mkv` |
 | `mask` | frame at 05:00 → `<name>_mask.png` + 30-s clip `<name>_clip.mkv` | current folder |
 | `cut` | every `*.mkv`/`*.mp4` → `<name>_part_00.mkv`, … (300 s, stream copy) | current folder |
 | `join` | all `<name>_part_*.mkv` → `<name>.mkv` (concat, stream copy) | current folder |
 
-**Skip behavior:** `cut` checks for existing parts, `join` for an existing `<name>.mkv` → `SKIP: …`. Source files/parts are never deleted.
+**Skip behavior:** `cut` checks for existing parts, `join` for an existing `<name>.mkv`, `animgif` for an existing `<name>_anim_001.gif` → `SKIP: …`. Source files/parts are never deleted. `animgif` writes to `<name>_anim_###.part.gif` and renames only after success.
+
+**`strip` fast path:** a source that is already clean (no global/track tags, no chapters, empty writing/muxing application, all track languages `und`, no track names/title tags) is only moved to `_Converted` with `MOVE: <name> already clean.`; otherwise the usual FFmpeg remux + `mkvpropedit` cleanup runs.
 
 **Encoding (only `srt_burn`/`lut`):** `hevc_nvenc` (main, `preset p7`, `tune hq`, `cq 26`, `multipass fullres`, spatial/temporal AQ, `lookahead 24`, `refs 4`, `bf 3`, `b_ref_mode middle`) to `yuv420p`; audio → AC3 (existing AC3 is copied), subtitles are copied.
 
@@ -415,6 +418,7 @@ ffmpeg_video_converter srt_burn
 ffmpeg_video_converter srt_merge
 ffmpeg_video_converter strip
 ffmpeg_video_converter gif
+ffmpeg_video_converter animgif
 ffmpeg_video_converter lut haldclut_regrade.png
 ffmpeg_video_converter mask
 ffmpeg_video_converter cut
