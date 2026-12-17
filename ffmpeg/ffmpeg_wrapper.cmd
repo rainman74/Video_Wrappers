@@ -361,7 +361,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
     )
 
     if not defined SRC_CODEC (
-        echo ERROR: Could not detect codec. Moving file to _Check.
+        echo %ESC%[91mERROR: Could not detect codec. Moving file to _Check.%ESC%[0m
         call :ENSURE_DIR "_Check"
         move /Y "%%I" "_Check\" >nul
         set "SKIP_FILE=1"
@@ -387,9 +387,9 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
         call :ENSURE_DIR "!TARGET_DIR!"
         set "MOVED_FILE=!TARGET_DIR!\%%~nI.mkv"
         if /i "x%%~xI"=="x.mkv" (
-            echo %ESC%[91mWARNING: Source already encoded as !SRC_CODEC!. Moving to !TARGET_DIR!.%ESC%[0m
+            echo %ESC%[93mWARNING: Source already encoded as !SRC_CODEC!. Moving to !TARGET_DIR!.%ESC%[0m
         ) else (
-            echo %ESC%[91mWARNING: Source already encoded as !SRC_CODEC!. Re-muxing to !TARGET_DIR!.%ESC%[0m
+            echo %ESC%[93mWARNING: Source already encoded as !SRC_CODEC!. Re-muxing to !TARGET_DIR!.%ESC%[0m
         )
         echo.
 
@@ -402,7 +402,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
                 move /Y "!MOVED_PART!" "!MOVED_FILE!" >nul
                 if /i not "%%I"=="!MOVED_FILE!" del /F "%%I" >nul
             ) else (
-                echo %ESC%[91mWARNING: mkvmerge failed, falling back to plain move ^(file may be broken^).%ESC%[0m
+                echo %ESC%[93mWARNING: mkvmerge failed, falling back to plain move ^(file may be broken^).%ESC%[0m
                 move /Y "%%I" "!MOVED_FILE!" >nul
             )
         )
@@ -419,7 +419,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
     if not defined SKIP_FILE call :AUDIO_PRECHECK "%%I" "%%~nI"
 
     if not defined SKIP_FILE if "!AUDIO_ONLY_FFMPEG!"=="1" (
-        echo %ESC%[91mWARNING: Video already encoded as !SRC_CODEC!, but audio tracks require re-encoding...%ESC%[0m
+        echo %ESC%[93mWARNING: Video already encoded as !SRC_CODEC!, but audio tracks require re-encoding...%ESC%[0m
         echo(!FF_AUDIO_INFO!
         setlocal DisableDelayedExpansion
         powershell -command "write-output ('file:///' + (get-item '%%~dpI').FullName.Replace('\', '/') -replace [char]34, [char]7 -replace ' ', '%%20' -replace '#', '%%23' -replace [char]39, '%%27' -replace '!', '%%21' -replace '\(', '%%28' -replace '\)', '%%29')"
@@ -438,12 +438,12 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
                 call "%~f0" !WRAPPER_ARGS!
                 exit /b
             )
-            echo %ESC%[91mWARNING: FFmpeg audio re-encoding failed or cancelled. Source not moved.%ESC%[0m
+            echo %ESC%[93mWARNING: FFmpeg audio re-encoding failed or cancelled. Source not moved.%ESC%[0m
             exit /b
         )
         if not exist "_Converted\%%~nI.part.mkv" (
             if defined AUDIO_FIX_FILE if exist "!AUDIO_FIX_FILE!" del /Q "!AUDIO_FIX_FILE!" >nul 2>&1
-            echo %ESC%[91mWARNING: No output file.%ESC%[0m
+            echo %ESC%[93mWARNING: No output file.%ESC%[0m
             exit /b
         )
         move /Y "_Converted\%%~nI.part.mkv" "_Converted\%%~nI.mkv" >nul
@@ -482,7 +482,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
         )
 
         if "!AUTO_Q_FALLBACK!"=="1" (
-            echo %ESC%[91mWARNING: No year found in filename. Falling back to default quality (!QUALITY!^).%ESC%[0m
+            echo %ESC%[93mWARNING: No year found in filename. Falling back to default quality (!QUALITY!^).%ESC%[0m
         )
 
         if /i "!CROP_MODE!"=="AUTO" set "CROP_VAL="
@@ -496,16 +496,16 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
                 if "!IS_AVS!"=="1" (
                     %DBG% RUN_PROBE failed for AviSynth script, continuing without crop
                     if defined PROBE_REASON (
-                        echo %ESC%[91mWARNING: Probe failed for AviSynth script ^(!PROBE_REASON!^) - continuing without auto-crop.%ESC%[0m
+                        echo %ESC%[93mWARNING: Probe failed for AviSynth script ^(!PROBE_REASON!^) - continuing without auto-crop.%ESC%[0m
                     ) else (
-                        echo %ESC%[91mWARNING: Probe failed for AviSynth script - continuing without auto-crop.%ESC%[0m
+                        echo %ESC%[93mWARNING: Probe failed for AviSynth script - continuing without auto-crop.%ESC%[0m
                     )
                 ) else (
                     %DBG% RUN_PROBE failed, moving file to _Check
                     if defined PROBE_REASON (
-                        echo %ESC%[91mWARNING: Auto-crop rejected ^(!PROBE_REASON!^). Moving file to _Check.%ESC%[0m
+                        echo %ESC%[93mWARNING: Auto-crop rejected ^(!PROBE_REASON!^). Moving file to _Check.%ESC%[0m
                     ) else (
-                        echo %ESC%[91mWARNING: Probe failed or source too small. Moving file to _Check.%ESC%[0m
+                        echo %ESC%[93mWARNING: Probe failed or source too small. Moving file to _Check.%ESC%[0m
                     )
                     call :ENSURE_DIR "_Check"
                     move /Y "%%I" "_Check\" >nul
@@ -566,17 +566,17 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
                     call "%~f0" !WRAPPER_ARGS!
                     exit /b
                 )
-                echo %ESC%[91mWARNING: Encoding failed or cancelled. Source not moved.%ESC%[0m
+                echo %ESC%[93mWARNING: Encoding failed or cancelled. Source not moved.%ESC%[0m
                 exit /b
             )
             if not exist "_Converted\%%~nI.part.mkv" (
                 if defined AUDIO_FIX_FILE if exist "!AUDIO_FIX_FILE!" del /Q "!AUDIO_FIX_FILE!" >nul 2>&1
-                echo %ESC%[91mWARNING: No output file.%ESC%[0m
+                echo %ESC%[93mWARNING: No output file.%ESC%[0m
                 exit /b
             )
             move /Y "_Converted\%%~nI.part.mkv" "_Converted\%%~nI.mkv" >nul
             if not exist "_Converted\%%~nI.mkv" (
-                echo %ESC%[91mWARNING: Rename failed.%ESC%[0m
+                echo %ESC%[93mWARNING: Rename failed.%ESC%[0m
                 exit /b
             )
 
@@ -630,14 +630,14 @@ if "!AUDIO_PRE_ACTION!"=="WARN_COPY" (
     exit /b
 )
 if "!AUDIO_PRE_ACTION!"=="MOVE_CHECK" (
-    echo %ESC%[91mWARNING: First audio track ^(!AUDIO_PRE_LANG!^) starts !AUDIO_PRE_DELAY_MS! ms after video and multiple GER/DEU audio tracks exist - manual check required. Moving file to _Check.%ESC%[0m
+    echo %ESC%[93mWARNING: First audio track ^(!AUDIO_PRE_LANG!^) starts !AUDIO_PRE_DELAY_MS! ms after video and multiple GER/DEU audio tracks exist - manual check required. Moving file to _Check.%ESC%[0m
     call :ENSURE_DIR "_Check"
     move /Y "!AP_SRC!" "_Check\" >nul
     set "SKIP_FILE=1"
     exit /b
 )
 if not "!AUDIO_PRE_ACTION!"=="OK" (
-    echo %ESC%[91mWARNING: Audio precheck failed ^(!AUDIO_PRE_REASON!^). Skipping file; source not moved.%ESC%[0m
+    echo %ESC%[93mWARNING: Audio precheck failed ^(!AUDIO_PRE_REASON!^). Skipping file; source not moved.%ESC%[0m
     set "SKIP_FILE=1"
 )
 exit /b
@@ -663,9 +663,9 @@ if exist "!AV_PS!" del /F "!AV_PS!" >nul 2>&1
 if exist "!AV_RESULT!" call "!AV_RESULT!"
 if exist "!AV_RESULT!" del /F "!AV_RESULT!" >nul 2>&1
 if not "!AUDIO_VERIFY_STATUS!"=="OK" (
-    echo %ESC%[91mWARNING: Audio verification failed ^(!AUDIO_VERIFY_REASON!^). Invalid output removed.%ESC%[0m
+    echo %ESC%[93mWARNING: Audio verification failed ^(!AUDIO_VERIFY_REASON!^). Invalid output removed.%ESC%[0m
     if exist "!AV_OUT!" del /F "!AV_OUT!" >nul 2>&1
-    if exist "!AV_OUT!" echo %ESC%[91mWARNING: Could not remove invalid output: !AV_OUT!%ESC%[0m
+    if exist "!AV_OUT!" echo %ESC%[93mWARNING: Could not remove invalid output: !AV_OUT!%ESC%[0m
 )
 exit /b
 
@@ -1536,7 +1536,8 @@ function Invoke-Precheck {
         Set-PreResult 'WARN_COPY' $delayMs $lang $germanCount ('first audio is ' + $lang + ' and delayed by ' + $delayMs + ' ms; audio mode ' + $AudioMode + ' is copy-only')
         return
     }
-    Write-Host ('WARNING: First audio track (' + $lang + ') starts ' + $delayMs + ' ms after video - normalizing with leading silence.')
+    $escChar = [string][char]27
+    Write-Host ($escChar + '[93mWARNING: First audio track (' + $lang + ') starts ' + $delayMs + ' ms after video - normalizing with leading silence.' + $escChar + '[0m')
     $mode = $AudioMode.ToLowerInvariant()
     $channels = 0
     try { $channels = [int]$first.channels } catch { $channels = 0 }

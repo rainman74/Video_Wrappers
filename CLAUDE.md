@@ -11,9 +11,9 @@ Monorepo for two encoding wrappers plus shared helper scripts. This is the **onl
 ├─ test.mkv                      (shared test file, 1280x720)
 ├─ .___PUSH___.cmd               (local, not versioned: deploy + commit/push)
 ├─ nvencc\
-│  └─ nvencc64_wrapper.cmd       (1627 lines)
+│  └─ nvencc64_wrapper.cmd       (1628 lines)
 ├─ ffmpeg\
-│  ├─ ffmpeg_wrapper.cmd         (1653 lines)
+│  ├─ ffmpeg_wrapper.cmd         (1654 lines)
 │  ├─ ffmpeg_audio_converter.cmd
 │  ├─ ffmpeg_avs.cmd
 │  ├─ ffmpeg_video_converter.cmd
@@ -46,6 +46,7 @@ then `git add .`, commit "Updates", `git push`. **Sync every `.cmd` change immed
 - New tokens: always in `TOK_*` **and** as a branch in the matching `:SETxxx` routine; update the usage list and README.
 - Auto-crop/reject changes: define thresholds as a closed partition, test limits at ±1 px, propagate the reject reason to the console.
 - Update docs with code changes; user documentation is the central `README.md`.
+- Konsolenfarben: `WARNING:` immer gelb (`%ESC%[93m`), `ERROR:` immer rot (`%ESC%[91m`); auch PowerShell-Meldungen müssen die passenden ANSI-Codes ausgeben.
 - `.___PUSH___.cmd`/`.___CLAUDE___.cmd` are local (`.gitignore`).
 - The PS probe (`#PS_RUN_PROBE_BEGIN#`…`#PS_RUN_PROBE_END#`) is **hash-identical** in both wrappers; it writes `NVEnc_*` and `PROBE_*` in parallel.
 - Parameter validation collects all invalid arguments and aborts only afterwards (both wrappers).
