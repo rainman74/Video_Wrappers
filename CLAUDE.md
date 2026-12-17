@@ -11,14 +11,15 @@ Monorepo for two encoding wrappers plus shared helper scripts. This is the **onl
 ├─ test.mkv                      (shared test file, 1280x720)
 ├─ .___PUSH___.cmd               (local, not versioned: deploy + commit/push)
 ├─ nvencc\
-│  └─ nvencc64_wrapper.cmd       (1289 lines)
+│  └─ nvencc64_wrapper.cmd       (1355 lines)
 ├─ ffmpeg\
-│  ├─ ffmpeg_wrapper.cmd         (1315 lines)
+│  ├─ ffmpeg_wrapper.cmd         (1381 lines)
 │  ├─ ffmpeg_audio_converter.cmd
 │  ├─ ffmpeg_avs.cmd
 │  ├─ ffmpeg_video_converter.cmd
 │  └─ ffmpeg_container_converter.cmd
 └─ shared\
+   ├─ audio_precheck.cmd
    ├─ clean-all.cmd
    ├─ encode-all.cmd
    └─ move-all.cmd
@@ -130,6 +131,19 @@ State without part handling: commit `a145433`.
 - Bewusst offen/gelassen (Entscheidung 2026-12-17): `srt_merge`-Duplikaterkennung, `eng`/`ger`-Fast-Path, Erhalt weiterer Videospuren/Attachments, `force`-Kanalzahl, `select`-Sprachaliasse, `chkenc`-Striktprüfung (für später geparkt).
 - Tests 2026-12-17: `mp3` AAC→320k stereo neu encodiert, MP3 mono 96k bitidentisch kopiert; `strip` mit Test.mkv normal bereinigt, saubere Ausgabe per Fast-Path unverändert verschoben, Sprach-/Titel-/Track-Titel-Varianten normal bereinigt; `animgif` echte GIF89a-Einzelbilder (160x120, 8 Frames bei 0,4 s/20 fps), Skip beim 2. Lauf, Fehlerpfad ohne Reste; Container `mkv`/`mp4`/`webm` inkl. Bin-Wrapper, Skip, mp4/webm-Warnung bei weggelassenen Streams, Fehlerpfade ohne Reste.
 
+### Audio-Precheck (2026-12-17)
+- Neue gemeinsame Hilfe `shared\audio_precheck.cmd` (PS-Block `#PS_AUDIO_PRECHECK_BEGIN#`…`END#`, wird von beiden Wrappern per `call audio_precheck` mit `PATH` auf `bin` genutzt). Keine neuen Tokens.
+- **Detektion:** nur wenn die erste Audiospur (Reihenfolge der Audiospuren) `ger`/`deu` ist. Referenz ist der erste Video-Packet-PTS; geprüft wird der erste Audio-Packet-PTS (`ffprobe -select_streams a:0 -read_intervals 0%+#1 ... packet=pts_time`; NICHT `stream.start_time` verwenden, das ist irreführend 0). `delayMs = round((a0 - v0)*1000)`. Schwelle fest `1000 ms`; ≤1000 → OK. Erste Audiospur nicht `ger`/`deu` → keine Detektion, normal encoden.
+- **Aktion bei Verspätung >1000 ms und erster Spur `ger`/`deu`:**
+  - genau eine GER/DEU-Audiospur und Audio-Modus nicht `copy*` → `FIXED`: temporäre Datei `_Converted\<Name>.audionorm.mkv`; nur Audiospur `a:0` wird mit `-filter:a:0 "aresample=async=1:first_pts=0"` und Zielcodec/-bitrate neu encodiert (ac3 192/384k, aac 128/256k, aacs aac 128k 2ch, eac3 320/640k), alle anderen Streams `-c copy`, Stille wird vorangestellt (PTS0, Sync erhalten). Encode nutzt temporäre Datei via `AUDIO_ENC_SRC`; Quelle bleibt unverändert; Temp wird nach Erfolg/am Dateiende gelöscht, Startup-Cleanup `_Converted\*.audionorm.mkv`.
+  - mehrere GER/DEU-Spuren → `MOVE_CHECK`: WARNUNG + Original nach `_Check\` (Datei nicht encoden, manuelle Prüfung).
+  - Audio-Modus `copy`/`copy1`/`copy2`/`copy12`/`copy23` → `WARN_COPY`: nur WARNUNG, keine Normalisierung.
+  - Fehler bei Detektion/Normalisierung → WARNUNG, Datei überspringen, Quelle bleibt.
+  - Erste Audiospur nicht `ger`/`deu` (auch wenn später deutsche Spuren folgen) → KEINE Detektion, KEIN Abbruch, normal encoden.
+- **Output-Verifikation:** Nach Encode (full und audio-only, beide Wrapper) `audio_precheck verify <Quelle> <Output> <AudioToken> ...`: erwartete Audiospuren je Token (copy1/2/12/23 subset, sonst alle), vergleicht Anzahl und Sprachreihenfolge (ger/deu kanonisiert); ohne `seek` zusätzlich Container-Dauer mit Toleranz max(5 s, 0.2 %). Bei Abweichung WARNUNG + ungültige Ausgabe löschen, Quelle bleibt. `*.avs` ist von Precheck und Verifikation ausgenommen.
+- **Rollback-Sicherung:** Tag `pre-audio-precheck-2026-12-17` (Commit `3f6ff91`) vor dieser Änderung, nach origin gepusht. Rückbau z. B. `git checkout pre-audio-precheck-2026-12-17 -- ffmpeg/ffmpeg_wrapper.cmd nvencc/nvencc64_wrapper.cmd CLAUDE.md README.md` und `shared\audio_precheck.cmd` löschen.
+- Tests 2026-12-17: 40-s-Slice mit 16,2 s verzögerter erster `ger`-AC3-Spur → beide Wrapper normalisieren, encoden (NVEncC HEVC+AC3, FFmpeg HEVC+AC3), Output hat beide Audiospuren, `ger` beginnt bei ~0,03 s, Dauer korrekt, kein Temp-Rest; `pre` auf sauberer Spur (27 ms) → OK ohne Änderung; erste `eng`-Spur → OK; `copy` → WARN_COPY, NVEncC verliert Spur und Output wird durch Verifikation gelöscht; mehrere `ger` → MOVE_CHECK, Datei nach `_Check\`, kein Encode; Verify fehlende Spur → FAIL `audio track count source=2 output=1`, normal → OK.
+
 ### Auto-crop (parity with NVEncC)
 - PS probe with dual 1080/720 tables, relative probe times, `cropdetect=limit=20`.
 - Contract: `SET PROBE_CROP_RECT=W:H:X:Y` or `SET PROBE_REJECT=reason`; `:RUN_PROBE` returns `AUTO_RECT`/`PROBE_REASON`.
@@ -146,11 +160,12 @@ State without part handling: commit `803938d`.
 
 ## Shared helper scripts (`shared\`)
 
+- `audio_precheck.cmd` — gemeinsamer Audio-Delay-Precheck und Output-Audiospur-Verifikation für beide Wrapper (Details oben).
 - `encode-all.cmd` — batch run: `nvencc64_wrapper hevc ac3 auto auto` in the current folder, then `HQ`/`LQ`/`HEVC` and `_Various`.
 - `move-all.cmd` — moves finished files to movie/series folders; path placeholders `@MOVE_FILME@`/`@MOVE_SERIEN@` are replaced at deployment with values from `.___PUSH___.cmd`; series heuristic `S[0-9][0-9]`/`S[0-9]E[0-9]`; no `.checked` markers anymore.
 - `clean-all.cmd` — sorts loose files/sidecars into movie folders; policy "loose file wins"; caution with `<title> (1).mkv`.
 
-All three are deployed to `%CMDPATH%\bin\` like the wrappers.
+All four are deployed to `%CMDPATH%\bin\` like the wrappers.
 
 ## Cross-cutting: cancel/CTRL+C safety
 

@@ -24,6 +24,7 @@ Batch video transcoding wrappers for **NVEncC64** and **FFmpeg** with a professi
 - **Audio converter** — `ffmpeg_audio_converter.cmd`: convert audio tracks, up/downmix, tag, export MP3, add a silent track (FFmpeg only)
 - **Video converter** — `ffmpeg_video_converter.cmd`: extract/burn/mux SRT, strip metadata, GIF/animated frame export, LUT, mask/preview, cut/join (FFmpeg only)
 - **Container converter** — `ffmpeg_container_converter.cmd`: remux to MKV/MP4 and VP9/Opus WebM encoding
+- **Audio delay precheck** — both wrappers detect a delayed first GER/DEU audio track, normalize it with leading silence, and verify the output audio tracks against the source
 - **Debug mode** — detailed output via `set "DEBUG=1"` in the respective wrapper file
 
 ## Requirements
@@ -284,6 +285,18 @@ Enables detailed output for crop detection, encoder parameters, and intermediate
 - **Source too small** (< `960x464`) → `_Check/`
 - **Tag edit failed** → `_Check/`
 - **Audio re-encode failed** → partial output is deleted, source remains unchanged
+
+## Audio delay precheck (both wrappers)
+
+Before encoding, the first audio track is inspected for both wrappers (shared helper `audio_precheck.cmd`):
+
+- If the first audio track is not `ger`/`deu`, nothing happens (no detection, no normalization).
+- If the first audio track is `ger`/`deu` and its first packet starts more than **1000 ms after the first video packet**, it is considered delayed:
+  - exactly one GER/DEU audio track → automatic silence normalization for this file: the delayed track is re-encoded in a temporary normalized source with leading silence, so it starts at timestamp 0 and stays in sync. All other streams are copied untouched, the original source is not modified. Encoding then runs normally (normalized source is used only for the encode).
+  - multiple GER/DEU audio tracks → `WARNING`, the file is moved to `_Check/` for manual review (other German tracks could be delayed too).
+  - audio mode `copy*` → warning only, no normalization.
+- A delay up to 1000 ms is left untouched; other (non-German) audio tracks are never part of this check.
+- After encoding, the output audio tracks are verified against the source: track count, language order and (without `seek`) container duration. On mismatch the output is removed with a warning and the source remains in place.
 
 ## Helper scripts in `bin`
 

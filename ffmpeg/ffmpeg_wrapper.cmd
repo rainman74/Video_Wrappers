@@ -20,6 +20,7 @@ if /i "!SEEK_ARG!"=="seek" (
 
 call :VALIDATE-PARAMS %*
 if "!PARAM_ERR!"=="1" goto :END
+set "AUDIO_TOKEN=%~2"
 
 call :SETENCODER %1 %2 %3 %4 %5 %6 %7 %8
 call :SETAUDIO   %1 %2 %3 %4 %5 %6 %7 %8
@@ -328,10 +329,13 @@ exit /b
 :MAIN
 call :ENSURE_DIR "_Converted"
 if exist "_Converted\*.part.mkv" del /Q "_Converted\*.part.mkv" >nul 2>&1
+if exist "_Converted\*.audionorm.mkv" del /Q "_Converted\*.audionorm.mkv" >nul 2>&1
 for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not exist "_Converted\%%~nI.mkv" (
     echo %ESC%[101;93m %%I %ESC%[0m
 
     set "FILENAME=%%~nI"
+    set "AUDIO_FIX_FILE="
+    set "AUDIO_ENC_SRC=%%I"
     set "SKIP_FILE="
     set "TARGET_DIR="
     set "PROBE_REASON="
@@ -411,14 +415,16 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
         call :REMUX_IF_NEEDED "%%I" "!MOVED_FILE!"
     )
 
-    if "!AUDIO_ONLY_FFMPEG!"=="1" (
+    if not defined SKIP_FILE call :AUDIO_PRECHECK "%%I" "%%~nI"
+
+    if not defined SKIP_FILE if "!AUDIO_ONLY_FFMPEG!"=="1" (
         echo %ESC%[91mWARNING: Video already encoded as !SRC_CODEC!, but audio tracks require re-encoding...%ESC%[0m
         echo(!FF_AUDIO_INFO!
         setlocal DisableDelayedExpansion
         powershell -command "write-output ('file:///' + (get-item '%%~dpI').FullName.Replace('\', '/') -replace [char]34, [char]7 -replace ' ', '%%20' -replace '#', '%%23' -replace [char]39, '%%27' -replace '!', '%%21' -replace '\(', '%%28' -replace '\)', '%%29')"
         endlocal
         if "!IS_AVS!"=="0" mediainfo --Inform="General;%%Duration/String2%% - %%FileSize/String4%%" "%%I"
-        ffmpeg.exe -y -hide_banner -loglevel error -stats !SEEK_PARAM! -i "%%I" -map 0:v -map 0:a? -map 0:s? -map 0:t? -map_chapters 0 -c:v copy -c:s copy -c:t copy !FF_AUDIO_ARGS! "_Converted\%%~nI.part.mkv"
+        ffmpeg.exe -y -hide_banner -loglevel error -stats !SEEK_PARAM! -i "!AUDIO_ENC_SRC!" -map 0:v -map 0:a? -map 0:s? -map 0:t? -map_chapters 0 -c:v copy -c:s copy -c:t copy !FF_AUDIO_ARGS! "_Converted\%%~nI.part.mkv"
         set "RC=!ERRORLEVEL!"
         if not "!RC!"=="0" (
             if exist "_Converted\%%~nI.part.mkv" del /Q "_Converted\%%~nI.part.mkv" >nul 2>&1
@@ -433,6 +439,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
         if exist "_Converted\%%~nI.mkv" (
             if "%EDIT_TAGS%"=="1" call :EDIT_TAGS "_Converted\%%~nI.mkv"
             call :REMUX_IF_NEEDED "%%I" "_Converted\%%~nI.mkv"
+            call :AUDIO_VERIFY "%%I" "_Converted\%%~nI.mkv"
         )
         for /L %%X in (5,-1,1) do (
             echo Waiting for %%X seconds...
@@ -535,7 +542,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
         if not defined SKIP_FILE (
             set "DEC_PARAM=!DECODER_PARAM!"
             if "!IS_AVS!"=="1" set "DEC_PARAM="
-            ffmpeg %FF_FLAGS% !DEC_PARAM! !SEEK_PARAM! -i "%%I" -map 0:v:0 -map 0:a? -map 0:s? -c:v %ENCODER% -profile:v %PROFILE% -level:v auto -rc:v vbr -cq:v !QUALITY! !PRESET! -multipass:v fullres -spatial-aq:v 1 -temporal-aq:v 1 -aq-strength:v 10 -rc-lookahead:v 24 !TUNING! !B_REF! !VF_PARAM! !AF_PARAM! !AUDIO_ARGS! -c:s copy -map_metadata 0 -map_chapters 0 "_Converted\%%~nI.part.mkv"
+            ffmpeg %FF_FLAGS% !DEC_PARAM! !SEEK_PARAM! -i "!AUDIO_ENC_SRC!" -map 0:v:0 -map 0:a? -map 0:s? -c:v %ENCODER% -profile:v %PROFILE% -level:v auto -rc:v vbr -cq:v !QUALITY! !PRESET! -multipass:v fullres -spatial-aq:v 1 -temporal-aq:v 1 -aq-strength:v 10 -rc-lookahead:v 24 !TUNING! !B_REF! !VF_PARAM! !AF_PARAM! !AUDIO_ARGS! -c:s copy -map_metadata 0 -map_chapters 0 "_Converted\%%~nI.part.mkv"
             set "RC=!ERRORLEVEL!"
             if not "!RC!"=="0" (
                 if exist "_Converted\%%~nI.part.mkv" del /Q "_Converted\%%~nI.part.mkv" >nul 2>&1
@@ -555,6 +562,7 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
             if exist "_Converted\%%~nI.mkv" (
                 if "%EDIT_TAGS%"=="1" call :EDIT_TAGS "_Converted\%%~nI.mkv"
                 call :REMUX_IF_NEEDED "%%I" "_Converted\%%~nI.mkv"
+                call :AUDIO_VERIFY "%%I" "_Converted\%%~nI.mkv"
             )
 
             for /L %%X in (5,-1,1) do (
@@ -564,6 +572,66 @@ for %%I in (*.avs *.mkv *.mp4 *.mpg *.mov *.avi *.webm) do if exist "%%I" if not
             echo.
         )
     )
+    if defined AUDIO_FIX_FILE if exist "!AUDIO_FIX_FILE!" del /Q "!AUDIO_FIX_FILE!" >nul 2>&1
+    set "AUDIO_FIX_FILE="
+)
+exit /b
+
+:AUDIO_PRECHECK
+set "AUDIO_FIX_FILE="
+set "AP_SRC=%~1"
+set "AP_BASE=%~2"
+set "AUDIO_ENC_SRC=!AP_SRC!"
+if "!IS_AVS!"=="1" exit /b
+set "AUDIO_PRE_ACTION=ERROR"
+set "AUDIO_PRE_DELAY_MS=0"
+set "AUDIO_PRE_LANG="
+set "AUDIO_PRE_REASON=helper returned no result"
+set "AP_RESULT=%TEMP%\audio_pre_%RANDOM%_%RANDOM%.cmd"
+if exist "!AP_RESULT!" del /F "!AP_RESULT!" >nul 2>&1
+call audio_precheck pre "!AP_SRC!" "!AUDIO_MODE!" "!AUDIO_TOKEN!" "_Converted\!AP_BASE!.audionorm.mkv" "!AP_RESULT!"
+if exist "!AP_RESULT!" call "!AP_RESULT!"
+if exist "!AP_RESULT!" del /F "!AP_RESULT!" >nul 2>&1
+if "!AUDIO_PRE_ACTION!"=="FIXED" (
+    set "AUDIO_FIX_FILE=_Converted\!AP_BASE!.audionorm.mkv"
+    set "AUDIO_ENC_SRC=!AUDIO_FIX_FILE!"
+    echo %ESC%[93mWARNING: First audio track ^(!AUDIO_PRE_LANG!^) starts !AUDIO_PRE_DELAY_MS! ms after video - normalizing with leading silence.%ESC%[0m
+    exit /b
+)
+if "!AUDIO_PRE_ACTION!"=="WARN_COPY" (
+    echo %ESC%[93mWARNING: First audio track ^(!AUDIO_PRE_LANG!^) starts !AUDIO_PRE_DELAY_MS! ms after video - audio mode copy, not normalized.%ESC%[0m
+    exit /b
+)
+if "!AUDIO_PRE_ACTION!"=="MOVE_CHECK" (
+    echo %ESC%[91mWARNING: First audio track ^(!AUDIO_PRE_LANG!^) starts !AUDIO_PRE_DELAY_MS! ms after video and multiple GER/DEU audio tracks exist - manual check required. Moving file to _Check.%ESC%[0m
+    call :ENSURE_DIR "_Check"
+    move /Y "!AP_SRC!" "_Check\" >nul
+    set "SKIP_FILE=1"
+    exit /b
+)
+if not "!AUDIO_PRE_ACTION!"=="OK" (
+    echo %ESC%[91mWARNING: Audio precheck failed ^(!AUDIO_PRE_REASON!^). Skipping file; source not moved.%ESC%[0m
+    set "SKIP_FILE=1"
+)
+exit /b
+
+:AUDIO_VERIFY
+if "!IS_AVS!"=="1" exit /b
+set "AV_SRC=%~1"
+set "AV_OUT=%~2"
+set "AV_SKIP=0"
+if defined SEEK_PARAM set "AV_SKIP=1"
+set "AUDIO_VERIFY_STATUS=ERROR"
+set "AUDIO_VERIFY_REASON=helper returned no result"
+set "AV_RESULT=%TEMP%\audio_ver_%RANDOM%_%RANDOM%.cmd"
+if exist "!AV_RESULT!" del /F "!AV_RESULT!" >nul 2>&1
+call audio_precheck verify "!AV_SRC!" "!AV_OUT!" "!AUDIO_TOKEN!" "!AV_RESULT!" "!AV_SKIP!"
+if exist "!AV_RESULT!" call "!AV_RESULT!"
+if exist "!AV_RESULT!" del /F "!AV_RESULT!" >nul 2>&1
+if not "!AUDIO_VERIFY_STATUS!"=="OK" (
+    echo %ESC%[91mWARNING: Audio verification failed ^(!AUDIO_VERIFY_REASON!^). Invalid output removed.%ESC%[0m
+    if exist "!AV_OUT!" del /F "!AV_OUT!" >nul 2>&1
+    if exist "!AV_OUT!" echo %ESC%[91mWARNING: Could not remove invalid output: !AV_OUT!%ESC%[0m
 )
 exit /b
 
